@@ -60,7 +60,7 @@ jobs:
           git pull --rebase --autostash origin main || true
           git push || true
 
-      - name: Produce one Short if a message was claimed
+      - name: Produce the claimed request, or retry the one still pending
         if: github.event_name == 'schedule' || inputs.mode != 'produce'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -70,12 +70,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: |
-          if [ -f /tmp/untold/claimed.json ]; then
-            python -m pipeline.run --produce "$(python -c 'import json;print(json.load(open("/tmp/untold/claimed.json"))["topic"])')"
-          else
-            echo "no message was claimed, nothing to produce"
-          fi
+        run: python -m pipeline.run --retry
 
       - name: Produce now (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'produce'

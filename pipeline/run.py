@@ -9,6 +9,17 @@ from . import config, gemini, images, render, script, state, telegram, youtube
 
 CATEGORY_EDUCATION = "27"
 
+# A claimed request is retried on later fires until it publishes or is reported.
+MAX_ATTEMPTS = 3
+
+
+def _pending():
+    return state.load("pending", {}) or {}
+
+
+def _save_pending(data):
+    state.save("pending", data or {})
+
 
 def msg(cfg, key, **kw):
     """Every word the bot says to him is Egyptian Arabic, from the series config."""
@@ -185,6 +196,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--poll", action="store_true")
     ap.add_argument("--claim", action="store_true")
+    ap.add_argument("--retry", action="store_true")
     ap.add_argument("--produce", nargs="?", const="", default=None)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
@@ -194,9 +206,16 @@ def main(argv=None):
     token = config.env("TELEGRAM_BOT_TOKEN", required=False)
     chat_id = config.env("TELEGRAM_CHAT_ID", required=False)
 
+    pending = _pending()
+
     if args.poll or args.claim:
         if not (token and chat_id):
             raise SystemExit("missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID")
+        if args.claim and pending.get("requested_at"):
+            # One request at a time. His newer message waits its turn instead of
+            # starting a second video, and this fire retries the one in hand.
+            log("holding the request from %s, retrying it" % pending["requested_at"])
+            return 0
         st = state.load("telegram", {"offset": None})
         offset, found = telegram.wait_for_trigger(token, chat_id, word, offset=st.get("offset"))
         state.save("telegram", {"offset": offset})
@@ -204,18 +223,26 @@ def main(argv=None):
             log("no trigger")
             return 0
         override = found.replace(word, "", 1).strip() or None
-        telegram.send(token, chat_id, msg(cfg, "started"))
         if args.claim:
-            # Hand the request to a later step through a file, so the offset is
-            # committed before any video is started. A produce takes minutes and
-            # the trigger keeps firing; without this the same message is read
-            # again and the same video is built twice.
-            config.WORK.mkdir(parents=True, exist_ok=True)
-            (config.WORK / "claimed.json").write_text(
-                json.dumps({"topic": override or ""}, ensure_ascii=False), encoding="utf-8")
+            # The offset and the request are written in the same step, so a later
+            # fire retries this request rather than losing it or reading the same
+            # message twice.
+            _save_pending({"topic": override or "",
+                           "requested_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                           "attempts": 0})
+            telegram.send(token, chat_id, msg(cfg, "started"))
             log("claimed: %s" % (override or "the next topic"))
             return 0
+        telegram.send(token, chat_id, msg(cfg, "started"))
         args.produce = override if override else ""
+
+    if args.retry:
+        if not pending.get("requested_at"):
+            log("nothing pending")
+            return 0
+        args.produce = pending.get("topic") or ""
+        log("retrying the request from %s, attempt %d"
+            % (pending["requested_at"], int(pending.get("attempts") or 0) + 1))
 
     if args.produce is None:
         log("nothing to do")
@@ -251,12 +278,26 @@ def main(argv=None):
                 config.save_topics(data)
                 continue
             log("failed: %s" % exc)
-            if token and chat_id:
-                key = "failed_thin" if thin else ("quota" if quota else "failed")
-                telegram.send(token, chat_id, msg(cfg, key))
-            if thin:
+            if quota:
+                # It cannot succeed again today, so retrying would only burn fires.
+                if token and chat_id:
+                    telegram.send(token, chat_id, msg(cfg, "quota"))
+                _save_pending({})
                 return 0
-            raise
+            pend = _pending()
+            if pend.get("requested_at") and not thin:
+                pend["attempts"] = int(pend.get("attempts") or 0) + 1
+                pend["last_error"] = str(exc)[:300]
+                if pend["attempts"] < MAX_ATTEMPTS:
+                    _save_pending(pend)
+                    log("kept for the next fire, attempt %d of %d"
+                        % (pend["attempts"], MAX_ATTEMPTS))
+                    return 0
+                log("giving up after %d attempts" % pend["attempts"])
+            _save_pending({})
+            if token and chat_id:
+                telegram.send(token, chat_id, msg(cfg, "failed_thin" if thin else "failed"))
+            return 0
     if result is None:
         return 1
 
@@ -270,6 +311,7 @@ def main(argv=None):
         nxt = next((t["id"] for t in data.get("topics", []) if not t.get("used")), None)
         data["next_id"] = nxt
         config.save_topics(data)
+        _save_pending({})
         if token and chat_id:
             telegram.send(token, chat_id, msg(
                 cfg, "live",

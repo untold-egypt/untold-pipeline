@@ -3,6 +3,18 @@
 One word from the owner's phone produces and publishes one Short to the channel. No computer, no card,
 no paid service. Everything below runs on free accounts that are his.
 
+## One message, one video
+
+A trigger is read once and turned into a request in `state/pending.json` in the same
+step that advances the Telegram offset, before any video work starts. From then on
+the request is what matters: every fire retries it until it publishes or gives up
+after three attempts and tells him in Arabic. A second fire can never read the same
+message again, and a run that dies mid-video does not swallow his request.
+
+`tests/test_pending.py` is the proof: it stubs Telegram, the produce step and the
+state directory, and checks the claim, the block on a second message, the retry,
+the give-up, and the daily-quota path.
+
 ## How it works
 
 1. He sends **فيديو** to his own Telegram bot. A bare word means "next topic from the queue"; the word

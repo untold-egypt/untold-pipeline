@@ -211,19 +211,40 @@ def main(argv=None):
         return 0
 
     data = config.topics()
-    topic = pick_topic(data, args.produce or None)
-    if not topic:
-        if token and chat_id:
-            telegram.send(token, chat_id, msg(cfg, "empty"))
+    result = None
+    # A topic whose sources cannot support four verified shots is dropped and the
+    # next one in the queue is tried, rather than publishing a thin video or
+    # stopping the whole night on one weak topic.
+    for attempt in range(1, 4):
+        topic = pick_topic(data, args.produce or None)
+        if not topic:
+            if token and chat_id:
+                telegram.send(token, chat_id, msg(cfg, "empty"))
+            return 1
+        try:
+            result = produce(cfg, topic, config.WORK, dry_run=args.dry_run)
+            break
+        except Exception as exc:  # noqa: BLE001
+            thin = "survived the fact-check" in str(exc)
+            if thin and not args.produce and attempt < 3:
+                log("topic %s cannot support four verified shots, trying the next"
+                    % topic.get("id"))
+                for t in data.get("topics", []):
+                    if t.get("id") == topic.get("id"):
+                        t["used"] = True
+                        t["status"] = "skipped_thin"
+                data["next_id"] = next((t["id"] for t in data["topics"]
+                                        if not t.get("used")
+                                        and t.get("status") == "queued"), None)
+                config.save_topics(data)
+                continue
+            log("failed: %s" % exc)
+            if token and chat_id:
+                telegram.send(token, chat_id,
+                              msg(cfg, "failed_thin" if thin else "failed"))
+            raise
+    if result is None:
         return 1
-
-    try:
-        result = produce(cfg, topic, config.WORK, dry_run=args.dry_run)
-    except Exception as exc:  # noqa: BLE001
-        log("failed: %s" % exc)
-        if token and chat_id:
-            telegram.send(token, chat_id, msg(cfg, "failed", error=str(exc)[:300]))
-        raise
 
     if not args.dry_run and result.get("video_id"):
         for t in data.get("topics", []):

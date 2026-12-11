@@ -56,7 +56,7 @@ Return JSON exactly in this shape:
 }}
 
 Hard rules:
-- {max_shots} shots at most, total narration under {max_words} words.
+- Write at least 6 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Total narration under {max_words} words.
 - Every factual claim must appear in "claims" with the number of the sentence it comes from. The narration may say only what that sentence says. If a sentence does not cover it, cut the line.
 - Only cite these domains: {domains}. A citation to anywhere else is dropped.
 - image_query must name a real photographable thing: an object, a site, a papyrus, a wall painting. Never a concept, never a face.

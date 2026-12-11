@@ -180,6 +180,33 @@ WIKI_TEXT = ("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&expl
              "&redirects=1&format=json&titles={t}")
 
 
+FRAMING = ("provide", "provides", "reveal", "reveals", "indicate", "indicates",
+           "suggest", "suggests", "scholars", "evidence", "records show", "is known",
+           "believed", "considered", "generally", "historians", "archaeologists",
+           "regarded", "scholarly", "attested")
+
+
+def _hook_score(sentence):
+    """How well one source sentence works as something a stranger will listen to.
+
+    A number, a named thing, a short sentence: those hold attention. A sentence
+    about what records indicate does not, and those are pushed down the list.
+    """
+    words = sentence.split()
+    score = 0
+    if 8 <= len(words) <= 26:
+        score += 3
+    elif len(words) < 8:
+        score -= 2
+    if re.search(r"\d", sentence):
+        score += 3
+    low = sentence.lower()
+    score -= 3 * sum(1 for word in FRAMING if word in low)
+    if re.search(r"\b(BCE|BC|AD|CE)\b", sentence):
+        score += 1
+    return score
+
+
 def source_sentences(topic, limit=60):
     """The article for this topic, cut into numbered sentences the model may quote.
 
@@ -189,13 +216,17 @@ def source_sentences(topic, limit=60):
     """
     title_en = topic.get("title_en") or topic.get("title") or ""
     head = title_en.split(":")[0].strip()
+    # A topic may name its article outright. Without that the search below
+    # resolves "Ancient Egyptian medicine" to "Ancient Egypt" and every video in
+    # the queue ends up quoting the same page.
+    fixed = (topic.get("article") or "").strip()
     # The topic titles are prose, so the wiki search needs the proper nouns out of
     # them: "Deir el-Medina", not "The house on the west bank".
     proper = re.findall(r"[A-Z][\w\u00C0-\u024F-]*(?:\s+(?:el-|el\s|de\s|al-)?[A-Z][\w\u00C0-\u024F-]*)*",
                         " ".join([topic.get("anchor") or "", title_en]))
     queries = [q for q in (proper[:3] + [head, topic.get("anchor") or "", title_en]) if q]
-    title = None
-    for q in queries:
+    title = fixed or None
+    for q in ([] if fixed else queries):
         try:
             r = requests.get(WIKI_SEARCH.format(q=requests.utils.quote(q)), headers=API_UA, timeout=30)
             hits = (r.json().get("query") or {}).get("search") or []
@@ -226,11 +257,20 @@ def source_sentences(topic, limit=60):
             sent = _norm(sent)
             if not (60 <= len(sent) <= 260):
                 continue
-            if sent.count("(") > 2:
+            if sent.count("(") > 2 or sent.count("(") != sent.count(")"):
+                continue
+            # Cutting on ". " splits parenthetical dates off their sentence, which
+            # leaves fragments like "2686 BC), Anubis was portrayed...".
+            if not (sent[0].isupper() or sent[0].isdigit()):
                 continue
             score = sum(1 for w in words if w in sent.lower())
             out.append((score, sent))
-    out.sort(key=lambda x: -x[0])
+    if fixed:
+        # The article is already the right one, so order by how well a sentence
+        # works out loud rather than by keyword overlap.
+        out.sort(key=lambda x: (-_hook_score(x[1]), -x[0]))
+    else:
+        out.sort(key=lambda x: -x[0])
     seen, sentences = set(), []
     for _, sent in out:
         if sent in seen:

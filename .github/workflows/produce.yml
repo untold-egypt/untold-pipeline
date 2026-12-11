@@ -1,0 +1,64 @@
+name: produce
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: produce
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg and fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Install python deps
+        run: pip install -r requirements.txt
+
+      - name: Poll the trigger and produce one Short
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python -m pipeline.run --poll
+
+      - name: Keep the video and the audit files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_id }}
+          path: |
+            /tmp/untold/final.mp4
+            /tmp/untold/factcheck.md
+            /tmp/untold/sources.md
+            /tmp/untold/script_en.txt
+            /tmp/untold/script_ar.txt
+            /tmp/untold/description.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Keep the repo alive and save state
+        if: always()
+        run: |
+          git config user.name "untold-bot"
+          git config user.email "untold-bot@users.noreply.github.com"
+          git add series/topics.json state/ || true
+          git diff --quiet --cached || git commit -m "state: $(date -u +%FT%TZ)"
+          git push || true

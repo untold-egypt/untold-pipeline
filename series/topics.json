@@ -1,0 +1,105 @@
+{
+  "series": "untold_egypt",
+  "next_id": "T06",
+  "topics": [
+    {
+      "id": "T04",
+      "title_en": "Writing school: how a village boy learned to be a scribe",
+      "angle": "Practice ostraca, the Kemyt school text, and what a trainee's mistakes look like on the sherd",
+      "anchor": "Museo Egizio ostraca catalogued as 'probably a school exercise'; ostracon with extracts from the Kemyt",
+      "status": "in_progress",
+      "used": false,
+      "note": "Being produced by the first run on 11 Dec; not to be picked up again by the pipeline."
+    },
+    {
+      "id": "T05",
+      "title_en": "The house on the west bank: mudbrick, one room, and a roof you slept on",
+      "angle": "Deir el-Medina houses as excavated: room, cellar, roof terrace",
+      "anchor": "Deir el-Medina excavation record (Bruyère); site description",
+      "status": "published",
+      "used": true,
+      "video_id": "3Hv_Rb1qdSY",
+      "published_at": "2026-12-11T01:09:04Z"
+    },
+    {
+      "id": "T06",
+      "title_en": "Water: who carried it, and how far",
+      "angle": "The village well, the water carrier, and water as a ration item",
+      "anchor": "Deir el-Medina ration lists (water is a listed issue)",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T07",
+      "title_en": "The laundry list: linen, natron and a washerman",
+      "angle": "Clothing in the village and who washed it",
+      "anchor": "Deir el-Medina laundry accounts on ostraca",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T08",
+      "title_en": "Fish, dried and salted",
+      "angle": "Fish in the ration and in the diet, from Nile species to the dried fish in the lists",
+      "anchor": "Deir el-Medina ration lists; dietary studies",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T09",
+      "title_en": "The scorpion and the healer",
+      "angle": "Scorpion stings, the healer's remedies, and the cippi people used",
+      "anchor": "Absence register entries; Metternich stela / cippus of Horus",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T10",
+      "title_en": "A letter on a sherd",
+      "angle": "The village's letters: what people wrote to each other on broken pottery",
+      "anchor": "Deir el-Medina ostraca letters (e.g. the 'letter to the dead')",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T11",
+      "title_en": "The tools: a copper chisel and a whetstone",
+      "angle": "What the tomb cutters actually worked with, and what the state issued them",
+      "anchor": "Deir el-Medina tool issues in the ration/issue lists",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T12",
+      "title_en": "Donkeys: the village's transport",
+      "angle": "Donkeys, loads, and the men who drove them",
+      "anchor": "Deir el-Medina accounts mentioning donkeys and their hire",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T13",
+      "title_en": "Amulets at home",
+      "angle": "Personal religion in a workman's house, not a temple",
+      "anchor": "Deir el-Medina domestic finds; amulets in museum collections",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T14",
+      "title_en": "What a day's work was worth in copper",
+      "angle": "Grain wages converted into deben, and what that bought",
+      "anchor": "Deir el-Medina price and wage ostraca",
+      "status": "queued",
+      "used": false
+    },
+    {
+      "id": "T15",
+      "title_en": "The village that guarded its own tombs",
+      "angle": "The medjay and the guards of the necropolis, from the same papyri as the strike",
+      "anchor": "Strike Papyrus and the Tomb Robbery papyri",
+      "status": "queued",
+      "used": false
+    }
+  ]
+}

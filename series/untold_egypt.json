@@ -1,0 +1,129 @@
+{
+  "series_id": "untold_egypt",
+  "version": 1,
+  "updated": "2026-12-11",
+  "channel": {
+    "name": "Untold Egypt",
+    "handle": "@untold_egypt_history",
+    "url": "https://www.youtube.com/@untold_egypt_history",
+    "channel_id": "UClvl6LagJiqtYFNQZ2LZLaA",
+    "studio_upload_url": "https://studio.youtube.com/channel/UClvl6LagJiqtYFNQZ2LZLaA/videos/upload",
+    "country": "EG",
+    "default_language": "en"
+  },
+  "niche": "Daily life of ordinary ancient Egyptians: the people who cut the tombs, brewed the beer, kept the records. Not monuments, not kings' lists. One documented human detail per video.",
+  "audience": "English-speaking general audience. He is blind and does not read English; every video also needs an Arabic translation file for him to judge.",
+  "format": {
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "min_seconds": 45,
+    "max_seconds": 60,
+    "target_seconds": 58,
+    "container": "mp4",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_channels": 1,
+    "captions": "burned in English, one line at a time, max 30 characters per cue",
+    "music": "none"
+  },
+  "narration": {
+    "engine": "tools speak (main agent only)",
+    "voice": "Charon",
+    "instructions": "Documentary narrator: low, measured, calm authority, neutral English. Slightly brisker than long-form, no hype, clean consonants, a clear beat after the opening line.",
+    "delivery": "main agent runs the speak block and returns WAVs; verify each WAV against its script by transcript before use",
+    "gain": "-1.5 dB on the final mux (TTS arrives peaking at 0.0 dB)",
+    "future_selfhosted": {
+      "note": "For a self-hosted version: Gemini TTS free tier, gemini-3.8-flash-tts and gemini-2.5-flash-preview-tts, free for input and output, one AI Studio key for both script and voice, no Cloud billing, no card. Google staff confirmed Flash TTS is allowed for YouTube channel voiceover.",
+      "voice_family": "Gemini TTS voice pool, same family as the voice used for the published videos",
+      "match_requirement": "a future run must match the sound of the four videos already on the channel before changing voice"
+    }
+  },
+  "onscreen": {
+    "caption_style": "DejaVu Sans 58, white, black outline 3.6, shadow 1.8, bottom centre, MarginV 430, PlayRes 1080x1920",
+    "credit_style": "DejaVu Sans 25, light grey on a dark box (BorderStyle 3, Outline 10, BackColour &H99303030), top left, MarginV 118, one line per source",
+    "credit_rule": "name the photographer or maker AND the licence; never the licence alone",
+    "reconstruction_label": "Reconstruction: AI-generated, shown for the whole shot",
+    "object_note_rule": "if the object on screen is not the document being described, say so on screen in the credit block"
+  },
+  "visual_rules": [
+    "real archival photographs of real objects first",
+    "AI plates only where no photograph of the thing exists, and always labelled",
+    "every image needs a Commons or museum page, a licence and a named author",
+    "an object shot that is not the object described misleads a listener who cannot see the caption"
+  ],
+  "factcheck_rules": [
+    "every factual claim needs a named source and a quoted supporting line",
+    "a claim with no source is dropped, never rescued",
+    "contested dating is hedged in the narration itself",
+    "numbers are checked against the source, not recalled",
+    "the video does not publish until the table is complete"
+  ],
+  "upload": {
+    "visibility": "public",
+    "made_for_kids": false,
+    "ai_disclosure": "yes - the reconstruction plates are realistic scenes that did not happen",
+    "category": "Education",
+    "language": "English",
+    "max_upload_bytes": 26214400,
+    "encode_for_upload": "-c:v libx264 -preset veryfast -b:v 2400k -maxrate 3000k -bufsize 6000k -c:a copy (yields ~17-18 MB for 60 s)",
+    "publish_quirk": "studio sometimes needs the publish button pressed twice after the processing notice",
+    "verify": "after publishing, fetch the /shorts/<id> URL unauthenticated and confirm the title; studio state alone is not proof",
+    "stop_conditions": "any 'Verify it's you' identity check: stop and report exactly what it asks for"
+  },
+  "description_template": "{hook_paragraph}\n\nSources:\n{sources}\n\nImages: {image_credits}\nScenes marked \"Reconstruction: AI-generated\" are illustrations, not photographs of real objects or people.",
+  "outputs_per_video": [
+    "mp4 master at 1080x1920",
+    "upload encode under 25 MB",
+    "English script as recorded",
+    "Arabic translation matching the recorded words",
+    "fact-check table with sources and quoted lines",
+    "title and description used"
+  ],
+  "files": {
+    "build_rig": "/downloads/build",
+    "series_dir": "/downloads/series",
+    "queue": "/downloads/series/topics.json",
+    "published_log": "/downloads/series/published.json"
+  },
+  "trigger": {
+    "channel": "telegram",
+    "word": "فيديو",
+    "bare_word": "next video from the queue: produce, fact-check, publish, verify",
+    "word_plus_topic": "that topic instead of the queue",
+    "note": "Original wiring was WhatsApp through the main agent. In the self-hosted version the same word is sent to the owner's own Telegram bot, which runs this pipeline on GitHub Actions."
+  },
+  "pipeline": {
+    "script_model": "gemini-3.5-flash-lite",
+    "tts_model": "gemini-2.5-flash-preview-tts",
+    "tts_model_alt": "gemini-3.8-flash-tts",
+    "max_shots": 8,
+    "max_narration_words": 150,
+    "factcheck": "Every claim must carry a source URL and a quoted line, and the quoted line must be found verbatim on that page when the pipeline fetches it. A claim whose page will not load, or whose quote is not there, is dropped with the shot that carries it.",
+    "allowed_source_domains": [
+      "museoegizio.it",
+      "ucl.ac.uk",
+      "britishmuseum.org",
+      "metmuseum.org",
+      "wikipedia.org",
+      "wikimedia.org",
+      "globalegyptianmuseum.org",
+      "brooklynmuseum.org",
+      "louvre.fr",
+      "smb.museum",
+      "artic.edu",
+      "getty.edu",
+      "unesco.org",
+      "ucl.ac.uk",
+      "oi.uchicago.edu"
+    ],
+    "free_tier_notes": "Text 15 RPM / 500 requests a day; TTS 3 RPM / 10 requests a day; Google Search grounding is not available on this free project (429), so fact-checking is done by fetching the cited page."
+  },
+  "messages_ar": {
+    "started": "بدأت. هبعتلك اللينك أول ما الفيديو يبقى لايف.",
+    "empty": "مفيش مواضيع فاضلة في الطابور، فمفيش حاجة اتنشرت النهاردة.",
+    "failed": "وقفت ومفيش حاجة اتنشرت. السبب: {error}",
+    "live": "الفيديو بقى لايف ✅\n{url}\nالعنوان: {title}"
+  }
+}

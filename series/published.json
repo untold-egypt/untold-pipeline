@@ -1,0 +1,29 @@
+{
+ "series": "untold_egypt",
+ "published": [
+  {
+   "id": "S1",
+   "video_id": "FBUwcwAlJUo",
+   "url": "https://www.youtube.com/shorts/FBUwcwAlJUo",
+   "title": "Paid in Bread and Beer: How Ancient Egypt Paid Its Workers",
+   "published": "2026-12-11",
+   "bytes": 25778352
+  },
+  {
+   "id": "S2",
+   "video_id": "5J53DR9yZlw",
+   "url": "https://www.youtube.com/shorts/5J53DR9yZlw",
+   "title": "The First Strike in History: Deir el-Medina, Year 29",
+   "published": "2026-12-11",
+   "bytes": 17582313
+  },
+  {
+   "id": "S3",
+   "video_id": "nBd2EVzw3CE",
+   "url": "https://www.youtube.com/shorts/nBd2EVzw3CE",
+   "title": "Ancient Egypt's Sick Notes: Forty Names and Why They Stayed Home",
+   "published": "2026-12-11",
+   "bytes": 17416577
+  }
+ ]
+}

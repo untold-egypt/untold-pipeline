@@ -1,5 +1,6 @@
 """One entry point. Poll the trigger, produce one Short, publish it, prove it is live."""
 import argparse
+import re
 import json
 import sys
 import time
@@ -20,6 +21,10 @@ def _pending():
 
 def _save_pending(data):
     state.save("pending", data or {})
+
+
+STOP = {"ancient", "egypt", "egyptian", "the", "and", "was", "were", "from", "that", "this",
+        "made", "with", "his", "her", "for", "how", "why", "what", "actually", "about", "into"}
 
 
 def msg(cfg, key, **kw):
@@ -55,11 +60,37 @@ def pick_topic(data, override=None):
 
 
 def build_description(cfg, data, credits):
-    return cfg["description_template"].format(
+    """A description built from this video, not from the template alone.
+
+    Identical descriptions across a run of uploads is the shape the duplicate
+    filters act on, so the opening line and the scene captions lead it.
+    """
+    opening = (data.get("shots") or [{}])[0].get("narration", "")
+    scenes = [s.get("onscreen", "").strip() for s in data.get("shots") or []]
+    scenes = [c for c in scenes if c]
+    body = cfg["description_template"].format(
         hook_paragraph=data.get("hook_paragraph", data.get("summary", "")),
         sources="\n".join("- " + s for s in data.get("sources_used", [])) or "- see images",
         image_credits="; ".join(credits) or "none",
     )
+    lines = [opening, ""] if opening else []
+    if scenes:
+        lines += ["In this video: " + " / ".join(scenes), ""]
+    return "\n".join(lines) + body
+
+
+def tags_for(cfg, topic, data):
+    """Tags that describe this video, plus the series ones."""
+    base = list((cfg.get("upload") or {}).get("tags") or ["ancient egypt", "history", "shorts"])
+    text = " ".join([topic.get("title_en") or "", data.get("title") or ""]).lower()
+    words = [w.strip(",:;.?!'\"()") for w in re.split(r"\s+", text)]
+    extra = [w for w in words if len(w) > 3 and w not in STOP and w not in base]
+    seen, tags = set(), []
+    for t in base + extra[:6]:
+        if t and t not in seen:
+            seen.add(t)
+            tags.append(t)
+    return tags[:15]
 
 
 def produce(cfg, topic, workdir, dry_run=False):
@@ -164,9 +195,12 @@ def produce(cfg, topic, workdir, dry_run=False):
         audit.append("")
     (workdir / "sources.md").write_text("\n".join(audit), encoding="utf-8")
     (workdir / "title.txt").write_text(data.get("title", ""), encoding="utf-8")
+    (workdir / "topic_id.txt").write_text(topic.get("id") or "", encoding="utf-8")
     (workdir / "description.txt").write_text(description, encoding="utf-8")
     (workdir / "script_en.txt").write_text(
         "\n\n".join(s.get("narration", "") for s in shots), encoding="utf-8")
+    # The opening line is the one thing worth reading before a video goes out.
+    log("first line: %s" % (shots[0].get("narration", "") if shots else ""))
     try:
         ar = script.translate_ar(data, model=script_model)
         (workdir / "script_ar.txt").write_text("\n\n".join(ar), encoding="utf-8")
@@ -179,22 +213,28 @@ def produce(cfg, topic, workdir, dry_run=False):
         log("dry run: not uploading")
         return result
 
+    result.update(upload_final(cfg, final, data["title"], description,
+                               tags=tags_for(cfg, topic, data)))
+    return result
+
+
+def upload_final(cfg, final, title, description, tags=None):
+    """Put a finished video on the channel and prove it is public from outside."""
     log("upload")
     creds = {"client_id": config.env("YT_CLIENT_ID"),
              "client_secret": config.env("YT_CLIENT_SECRET"),
              "refresh_token": config.env("YT_REFRESH_TOKEN")}
-    tags = ["ancient egypt", "deir el medina", "history", "shorts"]
-    res = youtube.upload(final, data["title"], description, tags, CATEGORY_EDUCATION,
+    tags = tags or cfg.get("upload", {}).get("tags") or ["ancient egypt", "history", "shorts"]
+    res = youtube.upload(final, title, description, tags, CATEGORY_EDUCATION,
                          cfg["upload"].get("visibility", "public"), creds)
     vid = res["id"]
     log("uploaded %s" % vid)
     api_public, st = youtube.wait_public(vid, config.env("YOUTUBE_API_KEY", required=False))
-    ok, info = youtube.outside_check(vid, data["title"])
-    result.update({"video_id": vid, "api_public": api_public, "outside_ok": ok,
-                   "outside": info, "status": st})
+    ok, info = youtube.outside_check(vid, title)
     if not ok:
         raise RuntimeError("uploaded %s but the outside check failed (%s)" % (vid, info))
-    return result
+    return {"video_id": vid, "api_public": api_public, "outside_ok": ok,
+            "outside": info, "status": st}
 
 
 def main(argv=None):
@@ -204,12 +244,39 @@ def main(argv=None):
     ap.add_argument("--retry", action="store_true")
     ap.add_argument("--produce", nargs="?", const="", default=None)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--upload-dir", default=None,
+                    help="publish an already built video from this directory")
     args = ap.parse_args(argv)
 
     cfg = config.series()
     word = cfg["trigger"]["word"]
     token = config.env("TELEGRAM_BOT_TOKEN", required=False)
     chat_id = config.env("TELEGRAM_CHAT_ID", required=False)
+
+    if args.upload_dir:
+        cfg = config.series()
+        d = Path(args.upload_dir)
+        log("publishing the video in %s" % d)
+        res = upload_final(cfg, d / "final.mp4",
+                           (d / "title.txt").read_text(encoding="utf-8").strip(),
+                           (d / "description.txt").read_text(encoding="utf-8"))
+        # The topic stayed queued while the video waited for a look, so close it out
+        # here or the next run would make the same video again.
+        tid = (d / "topic_id.txt")
+        tid = tid.read_text(encoding="utf-8").strip() if tid.exists() else ""
+        if tid:
+            data = config.topics()
+            for t in data.get("topics", []):
+                if t.get("id") == tid:
+                    t["used"] = True
+                    t["status"] = "published"
+                    t["video_id"] = res["video_id"]
+                    t["published_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            data["next_id"] = next((t["id"] for t in data.get("topics", []) if not t.get("used")), None)
+            config.save_topics(data)
+            log("topic %s marked published" % tid)
+        log("live at https://www.youtube.com/watch?v=%s" % res["video_id"])
+        return 0
 
     pending = _pending()
 

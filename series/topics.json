@@ -1,113 +1,183 @@
 {
-  "series": "untold_egypt",
-  "next_id": "T09",
-  "topics": [
-    {
-      "id": "T04",
-      "title_en": "Writing school: how a village boy learned to be a scribe",
-      "angle": "Practice ostraca, the Kemyt school text, and what a trainee's mistakes look like on the sherd",
-      "anchor": "Museo Egizio ostraca catalogued as 'probably a school exercise'; ostracon with extracts from the Kemyt",
-      "status": "published",
-      "used": true,
-      "note": "Being produced by the first run on 11 Dec; not to be picked up again by the pipeline.",
-      "video_id": "6iMz4_5EfGw",
-      "published_at": "2026-12-11T03:10:51Z"
-    },
-    {
-      "id": "T05",
-      "title_en": "The house on the west bank: mudbrick, one room, and a roof you slept on",
-      "angle": "Deir el-Medina houses as excavated: room, cellar, roof terrace",
-      "anchor": "Deir el-Medina excavation record (Bruyère); site description",
-      "status": "published",
-      "used": true,
-      "video_id": "3Hv_Rb1qdSY",
-      "published_at": "2026-12-11T01:09:04Z"
-    },
-    {
-      "id": "T06",
-      "title_en": "Water: who carried it, and how far",
-      "angle": "The village well, the water carrier, and water as a ration item",
-      "anchor": "Deir el-Medina ration lists (water is a listed issue)",
-      "status": "published",
-      "used": true,
-      "video_id": "d-LWSAxAYPo",
-      "published_at": "2026-12-11T02:27:06Z"
-    },
-    {
-      "id": "T07",
-      "title_en": "The laundry list: linen, natron and a washerman",
-      "angle": "Clothing in the village and who washed it",
-      "anchor": "Deir el-Medina laundry accounts on ostraca",
-      "status": "published",
-      "used": true,
-      "video_id": "PmmeC7OmRKs",
-      "published_at": "2026-12-11T04:36:34Z"
-    },
-    {
-      "id": "T08",
-      "title_en": "Fish, dried and salted",
-      "angle": "Fish in the ration and in the diet, from Nile species to the dried fish in the lists",
-      "anchor": "Deir el-Medina ration lists; dietary studies",
-      "status": "published",
-      "used": true,
-      "video_id": "JGIBsv2S1QQ",
-      "published_at": "2026-12-11T04:39:05Z"
-    },
-    {
-      "id": "T09",
-      "title_en": "The scorpion and the healer",
-      "angle": "Scorpion stings, the healer's remedies, and the cippi people used",
-      "anchor": "Absence register entries; Metternich stela / cippus of Horus",
-      "status": "queued",
-      "used": false
-    },
-    {
-      "id": "T10",
-      "title_en": "A letter on a sherd",
-      "angle": "The village's letters: what people wrote to each other on broken pottery",
-      "anchor": "Deir el-Medina ostraca letters (e.g. the 'letter to the dead')",
-      "status": "queued",
-      "used": false
-    },
-    {
-      "id": "T11",
-      "title_en": "The tools: a copper chisel and a whetstone",
-      "angle": "What the tomb cutters actually worked with, and what the state issued them",
-      "anchor": "Deir el-Medina tool issues in the ration/issue lists",
-      "status": "queued",
-      "used": false
-    },
-    {
-      "id": "T12",
-      "title_en": "Donkeys: the village's transport",
-      "angle": "Donkeys, loads, and the men who drove them",
-      "anchor": "Deir el-Medina accounts mentioning donkeys and their hire",
-      "status": "queued",
-      "used": false
-    },
-    {
-      "id": "T13",
-      "title_en": "Amulets at home",
-      "angle": "Personal religion in a workman's house, not a temple",
-      "anchor": "Deir el-Medina domestic finds; amulets in museum collections",
-      "status": "queued",
-      "used": false
-    },
-    {
-      "id": "T14",
-      "title_en": "What a day's work was worth in copper",
-      "angle": "Grain wages converted into deben, and what that bought",
-      "anchor": "Deir el-Medina price and wage ostraca",
-      "status": "queued",
-      "used": false
-    },
-    {
-      "id": "T15",
-      "title_en": "The village that guarded its own tombs",
-      "angle": "The medjay and the guards of the necropolis, from the same papyri as the strike",
-      "anchor": "Strike Papyrus and the Tomb Robbery papyri",
-      "status": "queued",
-      "used": false
-    }
-  ]
+ "series": "untold_egypt",
+ "next_id": "T16",
+ "topics": [
+  {
+   "id": "T04",
+   "title_en": "Writing school: how a village boy learned to be a scribe",
+   "angle": "Practice ostraca, the Kemyt school text, and what a trainee's mistakes look like on the sherd",
+   "anchor": "Museo Egizio ostraca catalogued as 'probably a school exercise'; ostracon with extracts from the Kemyt",
+   "status": "published",
+   "used": true,
+   "note": "Being produced by the first run on 11 Dec; not to be picked up again by the pipeline.",
+   "video_id": "6iMz4_5EfGw",
+   "published_at": "2026-12-11T03:10:51Z"
+  },
+  {
+   "id": "T05",
+   "title_en": "The house on the west bank: mudbrick, one room, and a roof you slept on",
+   "angle": "Deir el-Medina houses as excavated: room, cellar, roof terrace",
+   "anchor": "Deir el-Medina excavation record (Bruyère); site description",
+   "status": "published",
+   "used": true,
+   "video_id": "3Hv_Rb1qdSY",
+   "published_at": "2026-12-11T01:09:04Z"
+  },
+  {
+   "id": "T06",
+   "title_en": "Water: who carried it, and how far",
+   "angle": "The village well, the water carrier, and water as a ration item",
+   "anchor": "Deir el-Medina ration lists (water is a listed issue)",
+   "status": "published",
+   "used": true,
+   "video_id": "d-LWSAxAYPo",
+   "published_at": "2026-12-11T02:27:06Z"
+  },
+  {
+   "id": "T07",
+   "title_en": "The laundry list: linen, natron and a washerman",
+   "angle": "Clothing in the village and who washed it",
+   "anchor": "Deir el-Medina laundry accounts on ostraca",
+   "status": "published",
+   "used": true,
+   "video_id": "PmmeC7OmRKs",
+   "published_at": "2026-12-11T04:36:34Z"
+  },
+  {
+   "id": "T08",
+   "title_en": "Fish, dried and salted",
+   "angle": "Fish in the ration and in the diet, from Nile species to the dried fish in the lists",
+   "anchor": "Deir el-Medina ration lists; dietary studies",
+   "status": "published",
+   "used": true,
+   "video_id": "JGIBsv2S1QQ",
+   "published_at": "2026-12-11T04:39:05Z"
+  },
+  {
+   "id": "T09",
+   "title_en": "The scorpion and the healer",
+   "angle": "Scorpion stings, the healer's remedies, and the cippi people used",
+   "anchor": "Absence register entries; Metternich stela / cippus of Horus",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T10",
+   "title_en": "A letter on a sherd",
+   "angle": "The village's letters: what people wrote to each other on broken pottery",
+   "anchor": "Deir el-Medina ostraca letters (e.g. the 'letter to the dead')",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T11",
+   "title_en": "The tools: a copper chisel and a whetstone",
+   "angle": "What the tomb cutters actually worked with, and what the state issued them",
+   "anchor": "Deir el-Medina tool issues in the ration/issue lists",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T12",
+   "title_en": "Donkeys: the village's transport",
+   "angle": "Donkeys, loads, and the men who drove them",
+   "anchor": "Deir el-Medina accounts mentioning donkeys and their hire",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T13",
+   "title_en": "Amulets at home",
+   "angle": "Personal religion in a workman's house, not a temple",
+   "anchor": "Deir el-Medina domestic finds; amulets in museum collections",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T14",
+   "title_en": "What a day's work was worth in copper",
+   "angle": "Grain wages converted into deben, and what that bought",
+   "anchor": "Deir el-Medina price and wage ostraca",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T15",
+   "title_en": "The village that guarded its own tombs",
+   "angle": "The medjay and the guards of the necropolis, from the same papyri as the strike",
+   "anchor": "Strike Papyrus and the Tomb Robbery papyri",
+   "status": "deferred",
+   "used": true,
+   "note": "Deferred 11 Dec: the channel had four videos from one village in a row. Kept for later, not skipped."
+  },
+  {
+   "id": "T16",
+   "title_en": "Tutankhamun's dagger was made of metal that fell from the sky",
+   "article": "Tutankhamun's meteoric iron dagger",
+   "angle": "An iron blade in a bronze-age tomb, and what the nickel in it gave away",
+   "anchor": "Iron dagger from KV62, Egyptian Museum, Cairo",
+   "status": "queued",
+   "used": false
+  },
+  {
+   "id": "T17",
+   "title_en": "Why ancient Egyptians kept cats in the house",
+   "article": "Cats in ancient Egypt",
+   "angle": "Cats in household and temple life, from the earliest scenes to the Late Period",
+   "anchor": "Cat scenes and cat mummies",
+   "status": "queued",
+   "used": false
+  },
+  {
+   "id": "T18",
+   "title_en": "How the Great Pyramid was actually built",
+   "article": "Great Pyramid of Giza",
+   "angle": "The blocks, the numbers, and what the construction records say",
+   "anchor": "Great Pyramid of Giza, 2.3 million blocks",
+   "status": "queued",
+   "used": false
+  },
+  {
+   "id": "T19",
+   "title_en": "Hieroglyphs: how the signs were read",
+   "article": "Egyptian hieroglyphs",
+   "angle": "How the script worked and when people stopped reading it",
+   "anchor": "Egyptian hieroglyphs, Naqada III",
+   "status": "queued",
+   "used": false
+  },
+  {
+   "id": "T20",
+   "title_en": "What an Egyptian doctor actually did",
+   "article": "Ancient Egyptian medicine",
+   "angle": "The papyri, the treatments written in them, and the diagnosis",
+   "anchor": "Kahun Gynaecological Papyrus, Ebers Papyrus",
+   "status": "queued",
+   "used": false
+  },
+  {
+   "id": "T21",
+   "title_en": "Anubis, the god who weighed the heart",
+   "article": "Anubis",
+   "angle": "The jackal god's job and how his image changed",
+   "anchor": "Anubis, depictions from the Old Kingdom to the Ptolemaic period",
+   "status": "queued",
+   "used": false
+  },
+  {
+   "id": "T22",
+   "title_en": "What was on an Egyptian worker's table",
+   "article": "Ancient Egyptian cuisine",
+   "angle": "Bread, beer, birds and what the sources actually record about eating",
+   "anchor": "Ancient Egyptian cuisine, gavage from 2500 BC",
+   "status": "queued",
+   "used": false
+  }
+ ]
 }

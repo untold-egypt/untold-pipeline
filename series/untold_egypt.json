@@ -70,7 +70,13 @@
     "encode_for_upload": "-c:v libx264 -preset veryfast -b:v 2400k -maxrate 3000k -bufsize 6000k -c:a copy (yields ~17-18 MB for 60 s)",
     "publish_quirk": "studio sometimes needs the publish button pressed twice after the processing notice",
     "verify": "after publishing, fetch the /shorts/<id> URL unauthenticated and confirm the title; studio state alone is not proof",
-    "stop_conditions": "any 'Verify it's you' identity check: stop and report exactly what it asks for"
+    "stop_conditions": "any 'Verify it's you' identity check: stop and report exactly what it asks for",
+    "tags": [
+      "ancient egypt",
+      "history",
+      "shorts",
+      "egypt"
+    ]
   },
   "description_template": "{hook_paragraph}\n\nSources:\n{sources}\n\nImages: {image_credits}\nScenes marked \"Reconstruction: AI-generated\" are illustrations, not photographs of real objects or people.",
   "outputs_per_video": [
@@ -98,7 +104,7 @@
     "script_model": "gemini-3.5-flash-lite",
     "tts_model": "gemini-2.5-flash-preview-tts",
     "tts_model_alt": "gemini-3.8-flash-tts",
-    "max_shots": 8,
+    "max_shots": 10,
     "max_narration_words": 150,
     "factcheck": "Every claim must carry a source URL and a quoted line, and the quoted line must be found verbatim on that page when the pipeline fetches it. A claim whose page will not load, or whose quote is not there, is dropped with the shot that carries it.",
     "allowed_source_domains": [

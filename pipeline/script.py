@@ -34,6 +34,7 @@ Every source_url in your answer must be exactly: {source_url}
 Topic: {title}
 Angle: {angle}
 Anchor: {anchor}
+{opening}
 
 Return JSON exactly in this shape:
 {{
@@ -56,8 +57,10 @@ Return JSON exactly in this shape:
 }}
 
 Hard rules:
-- Write at least 6 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Total narration under {max_words} words.
-- The first shot is the hook. Its narration is a concrete, surprising, checkable statement about the topic, taken from one of the numbered sentences: a person doing something, a number, or a strange concrete detail. Never open with a framing line about what records, texts, sources or historians show.
+- Write at least 8 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Two spoken sentences per shot, so the finished video runs 45 to 60 seconds. Total narration under {max_words} words.
+- The first shot is the hook. Read every numbered sentence and pick the single strangest concrete fact in the list: a thing that should not be true, an object made of something it should not be made of, a number that surprises, a person doing something odd. Say that fact first, in plain spoken English, as the first thing a viewer hears. Rewrite it for the ear if you need to, but every fact in it must come from that one numbered sentence, and its claim must quote that sentence word for word with its number.
+- Never open with a framing line about what records, texts, sources or historians show, never open with a summary of the topic, and never open with a date on its own.
+- Then build the rest around that opening: what it was made of, how it happened, what the person did next.
 - Every shot after the hook carries one concrete thing: what a person did, what an object was made of, what it cost, what it looked like, how long it took. Never a summary of a scholarly finding. Never "provides a view into", "reveals much about", "sheds light on".
 - Every factual claim must appear in "claims" with the number of the sentence it comes from. The narration may say only what that sentence says. If a sentence does not cover it, cut the line.
 - Only cite these domains: {domains}. A citation to anywhere else is dropped.
@@ -282,11 +285,63 @@ def source_sentences(topic, limit=60):
     return url, sentences
 
 
-def build_prompt(cfg, topic):
+HOOK_PROMPT = """Here are numbered sentences from one article about {title}.
+
+Which single sentence would stop a stranger scrolling a vertical video? Choose the fact that makes someone think "that cannot be right": an object made of something it should not be made of, a thing in the wrong century, a number that is hard to believe, a person doing something odd.
+
+Do not choose a sentence that only defines the subject, a sentence that lists a chemical composition, a sentence about what records or scholars say, or a sentence that is only a date. A sentence that reports a study is not a hook either, but what the study found can be: say the finding, not the study.
+
+{sources}
+
+Then say that fact out loud the way a person would say it, in one sentence of at most 18 words. Shorter and plainer than the sentence you chose: no "indicative of", no "has been accepted as", no "it is believed". Name the thing itself, not "the blade" or "the object". Keep every number, name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
+
+Return JSON exactly: {{"sentence_id": 3, "spoken": "..."}}"""
+
+
+def pick_hook(sentences, model, title=""):
+    """Choose the opening fact before the script is written.
+
+    Asked inside the script call, the same model opens on the encyclopedia's first
+    line ("X is an iron-bladed dagger from..."). Asked on its own, with nothing else
+    to do, it picks the strange fact. The chosen line is then fixed in code.
+    """
+    if not sentences:
+        return None, ""
+    # A sentence that reports a study is a poor hook, but what the study found can be
+    # the best one in the article, so those go to the end of the list rather than out.
+    dull = ("study", "analysis", "analyses", "spectrometer", "composition", "measured",
+            "published in", "according to", "excavated", "catalogued", "inventory")
+    numbered = list(enumerate(sentences, start=1))
+    clean = [(i, t) for i, t in numbered if not any(w in t.lower() for w in dull)]
+    dulled = [(i, t) for i, t in numbered if any(w in t.lower() for w in dull)]
+    short = (clean + dulled)[:20]
+    block = "\n".join("%d. %s" % (i, t) for i, t in short)
+    for _ in range(2):
+        try:
+            raw, _ = gemini.text(HOOK_PROMPT.format(title=title, sources=block), model=model,
+                                 system=SYSTEM, temperature=0.3, json_mode=True)
+            picked = gemini.loads(raw)
+            sid = int(picked.get("sentence_id") or 0)
+            spoken = (picked.get("spoken") or "").strip().strip('"')
+        except Exception:  # noqa: BLE001
+            continue
+        if 1 <= sid <= len(sentences) and 5 <= len(spoken.split()) <= 30:
+            return sid, spoken
+    return None, ""
+
+
+def build_prompt(cfg, topic, url=None, sentences=None, hook=None):
     fmt = cfg["format"]
     pipe = cfg.get("pipeline", {})
-    url, sentences = source_sentences(topic)
+    if sentences is None:
+        url, sentences = source_sentences(topic)
     block = "\n".join("%d. %s" % (i, t) for i, t in enumerate(sentences, start=1)) or "none found"
+    opening = ""
+    if hook and hook[0]:
+        opening = ('The opening line is already chosen: shot 1 is "%s", which is sentence %d. '
+                   'Do not rewrite it, do not move it, do not use sentence %d again. Build the '
+                   'shots after it around that fact, each on a different sentence.'
+                   % (hook[1], hook[0], hook[0]))
     return PROMPT.format(
         sources=block,
         source_url=url or "",
@@ -297,12 +352,15 @@ def build_prompt(cfg, topic):
         max_shots=pipe.get("max_shots", 8),
         max_words=pipe.get("max_narration_words", 150),
         domains=", ".join(pipe.get("allowed_source_domains", [])),
+        opening=opening,
     )
 
 
 def generate(cfg, topic, model=None):
     model = model or cfg.get("pipeline", {}).get("script_model", "gemini-3.5-flash-lite")
-    prompt = build_prompt(cfg, topic)
+    url, sentences = source_sentences(topic)
+    hook = pick_hook(sentences, model, topic.get("title_en") or topic.get("title") or "")
+    prompt = build_prompt(cfg, topic, url=url, sentences=sentences, hook=hook)
     data = None
     last = None
     for attempt in range(2):
@@ -315,7 +373,6 @@ def generate(cfg, topic, model=None):
             last = exc
     if data is None:
         raise RuntimeError("the model did not return usable JSON: %s" % last)
-    url, sentences = source_sentences(topic)
     by_id = {i: t for i, t in enumerate(sentences, start=1)}
     shots = []
     for shot in data.get("shots") or []:
@@ -334,6 +391,19 @@ def generate(cfg, topic, model=None):
             shot["claims"] = claims
             shots.append(shot)
     data["shots"] = shots[: cfg.get("pipeline", {}).get("max_shots", 8)]
+    sid, spoken = hook
+    if sid and spoken:
+        # The opening is fixed in code, not left to the model's taste: the line it
+        # picked, over the sentence it picked, quoted word for word.
+        used = next((sh for sh in data["shots"]
+                     if any(int(c.get("sentence_id") or 0) == sid for c in sh.get("claims") or [])), None)
+        rest = [sh for sh in data["shots"] if sh is not used]
+        first = dict(used or (rest[0] if rest else {}))
+        first.update({"narration": spoken,
+                      "claims": [{"statement": spoken, "sentence_id": sid,
+                                  "source_url": url, "quote": sentences[sid - 1]}]})
+        data["shots"] = [first] + [sh for sh in rest if sh is not first][: cfg.get("pipeline", {}).get("max_shots", 8) - 1]
+        data["hook_sentence_id"] = sid
     return data
 
 

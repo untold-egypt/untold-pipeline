@@ -5,10 +5,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "poll = check his Telegram trigger, produce = make the next queued topic now"
+        description: "poll = check his Telegram trigger, produce = build the next queued topic, publish = put a previewed video live"
         type: choice
-        options: [poll, produce]
+        options: [poll, produce, publish]
         default: poll
+      publish:
+        description: "produce only: yes = upload to YouTube, no = build it and keep it as an artifact for review"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+      run_id:
+        description: "publish only: the run id whose video artifact should go live"
+        required: false
+        default: ""
       topic:
         description: "Optional topic text, or 'Title | Wikipedia article'; only used with mode=produce"
         required: false
@@ -39,7 +48,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Read his message and claim it
-        if: github.event_name == 'schedule' || inputs.mode != 'produce'
+        if: github.event_name == 'schedule' || inputs.mode == 'poll'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -51,7 +60,7 @@ jobs:
         run: python -m pipeline.run --claim
 
       - name: Save the offset before any video is built
-        if: github.event_name == 'schedule' || inputs.mode != 'produce'
+        if: github.event_name == 'schedule' || inputs.mode == 'poll'
         run: |
           git config user.name "untold-bot"
           git config user.email "untold-bot@users.noreply.github.com"
@@ -61,7 +70,7 @@ jobs:
           git push || true
 
       - name: Produce the claimed request, or retry the one still pending
-        if: github.event_name == 'schedule' || inputs.mode != 'produce'
+        if: github.event_name == 'schedule' || inputs.mode == 'poll'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -82,7 +91,31 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: python -m pipeline.run --produce "${{ inputs.topic }}"
+        run: |
+          if [ "${{ inputs.publish }}" = "no" ]; then
+            python -m pipeline.run --produce "${{ inputs.topic }}" --dry-run
+          else
+            python -m pipeline.run --produce "${{ inputs.topic }}"
+          fi
+
+      - name: Take the previewed video from its run
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: video-*
+          path: /tmp/untold
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Put it on the channel
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python -m pipeline.run --upload-dir /tmp/untold
 
       - name: Keep the video and the audit files
         if: always()
@@ -96,6 +129,9 @@ jobs:
             /tmp/untold/script_en.txt
             /tmp/untold/script_ar.txt
             /tmp/untold/description.txt
+            /tmp/untold/title.txt
+            /tmp/untold/topic_id.txt
+            /tmp/untold/narration.wav
           if-no-files-found: ignore
           retention-days: 14
 

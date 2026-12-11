@@ -220,7 +220,7 @@ def main(argv=None):
         if not topic:
             if token and chat_id:
                 telegram.send(token, chat_id, msg(cfg, "empty"))
-            return 1
+            return 0
         try:
             result = produce(cfg, topic, config.WORK, dry_run=args.dry_run)
             break
@@ -242,6 +242,8 @@ def main(argv=None):
             if token and chat_id:
                 telegram.send(token, chat_id,
                               msg(cfg, "failed_thin" if thin else "failed"))
+            if thin:
+                return 0
             raise
     if result is None:
         return 1

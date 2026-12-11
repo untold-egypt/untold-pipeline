@@ -1,6 +1,6 @@
 {
   "series": "untold_egypt",
-  "next_id": "T06",
+  "next_id": "T04",
   "topics": [
     {
       "id": "T04",
@@ -26,8 +26,10 @@
       "title_en": "Water: who carried it, and how far",
       "angle": "The village well, the water carrier, and water as a ration item",
       "anchor": "Deir el-Medina ration lists (water is a listed issue)",
-      "status": "queued",
-      "used": false
+      "status": "published",
+      "used": true,
+      "video_id": "d-LWSAxAYPo",
+      "published_at": "2026-12-11T02:27:06Z"
     },
     {
       "id": "T07",

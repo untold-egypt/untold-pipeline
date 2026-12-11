@@ -237,6 +237,7 @@ def main(argv=None):
             break
         except Exception as exc:  # noqa: BLE001
             thin = "survived the fact-check" in str(exc)
+            quota = "daily quota reached" in str(exc)
             if thin and not args.produce and attempt < 3:
                 log("topic %s cannot support four verified shots, trying the next"
                     % topic.get("id"))
@@ -251,8 +252,8 @@ def main(argv=None):
                 continue
             log("failed: %s" % exc)
             if token and chat_id:
-                telegram.send(token, chat_id,
-                              msg(cfg, "failed_thin" if thin else "failed"))
+                key = "failed_thin" if thin else ("quota" if quota else "failed")
+                telegram.send(token, chat_id, msg(cfg, key))
             if thin:
                 return 0
             raise

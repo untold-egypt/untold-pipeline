@@ -1,6 +1,6 @@
 {
   "series": "untold_egypt",
-  "next_id": "T17",
+  "next_id": "T18",
   "topics": [
     {
       "id": "T04",
@@ -133,8 +133,10 @@
       "article": "Cats in ancient Egypt",
       "angle": "Cats in household and temple life, from the earliest scenes to the Late Period",
       "anchor": "Cat scenes and cat mummies",
-      "status": "queued",
-      "used": false
+      "status": "published",
+      "used": true,
+      "video_id": "YkIb5UWelRE",
+      "published_at": "2026-12-11T23:57:12Z"
     },
     {
       "id": "T18",

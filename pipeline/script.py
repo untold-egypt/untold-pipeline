@@ -310,9 +310,9 @@ Do not choose a sentence that only defines the subject, a sentence that lists a 
 
 {sources}
 
-Then say that fact out loud the way a person would say it, in one clean sentence of at most 20 words. No numbers, no percentages and no measurements in that sentence: if the sentence you chose is a measurement, say what it means instead. The test is whether a stranger could repeat it to a friend in one breath, and the shape to aim for is "the iron in his dagger came from the sky". Shorter and plainer than the sentence you chose: no "indicative of", no "has been accepted as", no "it is believed". Name the thing itself, not "the blade" or "the object". If the fact is about where something came from or what it was made of, say where it came from or what it was made of, in words a person would use out loud. Keep every number, name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
+Then say that fact out loud the way a person would say it. Write three different versions, best first. Each one is a single clean sentence of at most 18 words, naming the thing itself. No numbers, no percentages and no measurements in any of them: if the sentence you chose is a measurement, say what it means instead. No "proves", "suggests", "is believed", "is accepted", "indicative of". The test is whether a stranger could repeat it to a friend in one breath, and the shape to aim for is "the iron in his dagger came from the sky". Keep every name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
 
-Return JSON exactly: {{"sentence_id": 3, "spoken": "..."}}"""
+Return JSON exactly: {{"sentence_id": 3, "spoken": ["...", "...", "..."]}}"""
 
 
 def pick_hook(sentences, model, title=""):
@@ -339,15 +339,35 @@ def pick_hook(sentences, model, title=""):
                                  system=SYSTEM, temperature=0.3, json_mode=True)
             picked = gemini.loads(raw)
             sid = int(picked.get("sentence_id") or 0)
-            spoken = (picked.get("spoken") or "").strip().strip('"')
+            spoken = picked.get("spoken") or []
         except Exception:  # noqa: BLE001
             continue
-        if not (1 <= sid <= len(sentences) and 4 <= len(spoken.split()) <= 22):
+        if isinstance(spoken, str):
+            spoken = [spoken]
+        spoken = [str(x).strip().strip('"') for x in spoken if str(x).strip()]
+        if not (1 <= sid <= len(sentences)):
             continue
-        if re.search(r"\d", spoken):
-            # A percentage is not a hook. Try again for a sentence said in words.
-            continue
-        return sid, spoken
+        for line in spoken:
+            if _clean_hook(line):
+                return sid, line
+    return None, ""
+
+
+BANNED_HOOK = ("prove", "indicative", "accepted", "believed", "composition", "suggest",
+               "evidence", "significant", "indicates")
+
+
+def _clean_hook(line):
+    """A spoken opening has to survive being said out loud by a stranger."""
+    words = line.split()
+    if not (5 <= len(words) <= 20):
+        return False
+    if re.search(r"\d", line):
+        return False
+    low = line.lower()
+    if any(b in low for b in BANNED_HOOK):
+        return False
+    return line.endswith((".", "!", "?"))
     return None, ""
 
 

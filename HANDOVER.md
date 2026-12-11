@@ -121,6 +121,7 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
 
 ## Tests
 
-`tests/test_pending.py` covers the claim/retry ledger (12 checks). Run it before changing `run.py`:
+`tests/test_pending.py` covers the claim/retry ledger. It needs no network and no test runner.
+Run it before changing `run.py`, and expect `all checks passed`:
 
-    python3 -m pytest tests/ -q
+    python3 tests/test_pending.py

@@ -105,7 +105,7 @@
     "tts_model": "gemini-2.5-flash-preview-tts",
     "tts_model_alt": "gemini-3.8-flash-tts",
     "max_shots": 10,
-    "max_narration_words": 150,
+    "max_narration_words": 210,
     "factcheck": "Every claim must carry a source URL and a quoted line, and the quoted line must be found verbatim on that page when the pipeline fetches it. A claim whose page will not load, or whose quote is not there, is dropped with the shot that carries it.",
     "allowed_source_domains": [
       "museoegizio.it",

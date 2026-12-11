@@ -57,9 +57,10 @@ Return JSON exactly in this shape:
 }}
 
 Hard rules:
-- Write at least 8 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Two spoken sentences per shot, so the finished video runs 45 to 60 seconds. Total narration under {max_words} words.
+- Write at least 8 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Two or three spoken sentences per shot, 20 to 30 words each, so the finished video runs 45 to 60 seconds. Total narration under {max_words} words.
 - The first shot is the hook. Read every numbered sentence and pick the single strangest concrete fact in the list: a thing that should not be true, an object made of something it should not be made of, a number that surprises, a person doing something odd. Say that fact first, in plain spoken English, as the first thing a viewer hears. Rewrite it for the ear if you need to, but every fact in it must come from that one numbered sentence, and its claim must quote that sentence word for word with its number.
 - Never open with a framing line about what records, texts, sources or historians show, never open with a summary of the topic, and never open with a date on its own.
+- Never use a sentence that only defines the subject ("X is a ... from ...", "also known as ..."). Never use two sentences that make the same point as the opening or as each other.
 - Then build the rest around that opening: what it was made of, how it happened, what the person did next.
 - Every shot after the hook carries one concrete thing: what a person did, what an object was made of, what it cost, what it looked like, how long it took. Never a summary of a scholarly finding. Never "provides a view into", "reveals much about", "sheds light on".
 - Every factual claim must appear in "claims" with the number of the sentence it comes from. The narration may say only what that sentence says. If a sentence does not cover it, cut the line.
@@ -262,6 +263,9 @@ def source_sentences(topic, limit=60):
                 continue
             if sent.count("(") > 2 or sent.count("(") != sent.count(")"):
                 continue
+            # "X, also known as Y, is a ... from ..." tells a viewer nothing.
+            if "also known as" in sent.lower():
+                continue
             # Cutting on ". " splits parenthetical dates off their sentence, which
             # leaves fragments like "2686 BC), Anubis was portrayed...".
             if not (sent[0].isupper() or sent[0].isdigit()):
@@ -293,7 +297,7 @@ Do not choose a sentence that only defines the subject, a sentence that lists a 
 
 {sources}
 
-Then say that fact out loud the way a person would say it, in one sentence of at most 18 words. Shorter and plainer than the sentence you chose: no "indicative of", no "has been accepted as", no "it is believed". Name the thing itself, not "the blade" or "the object". Keep every number, name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
+Then say that fact out loud the way a person would say it, in one sentence of at most 18 words. Shorter and plainer than the sentence you chose: no "indicative of", no "has been accepted as", no "it is believed". Name the thing itself, not "the blade" or "the object". If the fact is about where something came from or what it was made of, say where it came from or what it was made of, in words a person would use out loud. Keep every number, name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
 
 Return JSON exactly: {{"sentence_id": 3, "spoken": "..."}}"""
 

@@ -12,8 +12,11 @@ import asyncio
 
 from . import gemini
 
-# A warm, conversational narrator rather than a newsreader.
+# A warm, conversational narrator rather than a newsreader, slowed a little:
+# at the default speed this voice runs about 205 words a minute, which is
+# newsreader pace and too fast to follow on a phone.
 EDGE_VOICE = "en-US-AndrewNeural"
+EDGE_RATE = "-12%"
 
 
 def log(message):
@@ -23,7 +26,7 @@ def log(message):
 async def _edge(text, voice):
     import edge_tts
 
-    communicate = edge_tts.Communicate(text, voice)
+    communicate = edge_tts.Communicate(text, voice, rate=EDGE_RATE)
     buffer = bytearray()
     async for chunk in communicate.stream():
         if chunk.get("type") == "audio":

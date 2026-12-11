@@ -22,7 +22,8 @@ def save_topics(data):
 
 
 def env(name, required=True, default=None):
-    v = os.environ.get(name, default)
+    """Secrets are pasted by hand, so a stray newline or space is common. Strip it."""
+    v = (os.environ.get(name, default) or "").strip() or None
     if required and not v:
         raise SystemExit(f"missing environment variable {name}")
     return v

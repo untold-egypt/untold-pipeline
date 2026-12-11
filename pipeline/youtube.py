@@ -47,6 +47,10 @@ def upload(path, title, description, tags, category_id, privacy, creds, timeout=
 
 def wait_public(video_id, api_key, tries=20, delay=15):
     """Poll the API until the video reports processed and public."""
+    if not api_key:
+        # Without a key this endpoint answers 400 and we would sit here for five
+        # minutes. The outside check below is the real proof anyway.
+        return None, {"note": "no YOUTUBE_API_KEY set, skipped the API wait"}
     for _ in range(tries):
         r = requests.get(API_URL, params={"part": "status,processingDetails,snippet",
                                           "id": video_id, "key": api_key}, timeout=40)

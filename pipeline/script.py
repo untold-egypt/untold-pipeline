@@ -57,6 +57,8 @@ Return JSON exactly in this shape:
 
 Hard rules:
 - Write at least 6 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Total narration under {max_words} words.
+- The first shot is the hook. Its narration is a concrete, surprising, checkable statement about the topic, taken from one of the numbered sentences: a person doing something, a number, or a strange concrete detail. Never open with a framing line about what records, texts, sources or historians show.
+- Every shot after the hook carries one concrete thing: what a person did, what an object was made of, what it cost, what it looked like, how long it took. Never a summary of a scholarly finding. Never "provides a view into", "reveals much about", "sheds light on".
 - Every factual claim must appear in "claims" with the number of the sentence it comes from. The narration may say only what that sentence says. If a sentence does not cover it, cut the line.
 - Only cite these domains: {domains}. A citation to anywhere else is dropped.
 - image_query must name a real photographable thing: an object, a site, a papyrus, a wall painting. Never a concept, never a face.

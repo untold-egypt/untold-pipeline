@@ -11,10 +11,10 @@ H = {"Authorization": "Bearer " + r.json()["access_token"]}
 
 TITLES = {
  "FBUwcwAlJUo": "Ancient Egypt Paid Its Workers in Bread and Beer",
- "5J53DR9yZlw": "History's First Strike: Tomb Workers Walked Out Over Grain",
- "3Hv_Rb1qdSY": "Inside a Tomb Worker's House: Four Rooms and a Roof",
- "d-LWSAxAYPo": "Water Was a Ration: Who Carried It in Ancient Egypt",
- "PmmeC7OmRKs": "Linen, Natron and a Washerman: Laundry in Ancient Egypt",
+ "5J53DR9yZlw": "Tomb Workers Walked Out Over Grain: The First Recorded Strike",
+ "3Hv_Rb1qdSY": "What Was Inside a Tomb Worker's House",
+ "d-LWSAxAYPo": "Who Carried the Water in an Ancient Egyptian Village",
+ "PmmeC7OmRKs": "Who Did the Laundry in an Ancient Egyptian Village",
 }
 TAGS = {
  "FBUwcwAlJUo": ["ancient egypt", "deir el medina", "egyptian workers", "bread and beer", "ancient egypt wages", "daily life in ancient egypt", "wadi al jarf", "history", "shorts"],

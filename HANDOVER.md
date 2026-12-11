@@ -107,7 +107,7 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
 - Facts only, and every sentence traceable to a numbered source sentence. The gate is not negotiable.
 - A thin topic is dropped, not padded.
 - One video a day, published between 18:00 and 20:00 Cairo. No bursts: YouTube's daily upload cap for this
-  channel was reached after nine uploads in a day, and a run of near-identical uploads is the shape the
+  channel was reached after ten uploads in a day, and a run of near-identical uploads is the shape the
   duplicate filters act on.
 - Every message the bot sends Omer is Egyptian Arabic, including failures (`messages_ar` in
   `series/untold_egypt.json`).
@@ -119,35 +119,22 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
 
 ## Known issues and gotchas
 
-<<<<<<< Updated upstream
-- **YouTube upload cap.** `uploadLimitExceeded` ("The user has exceeded the number of videos they may
-  upload") is a rolling 24-hour limit per channel, counted across desktop, mobile and the API. Measured on
-  this channel on 11 December: **ten uploads in a rolling 24 hours**. The channel reached ten and the first
-  slot freed at about 01:40 the next morning, so it is a rolling window, not a midnight-Pacific reset. Do not
-  retry in a tight loop; try once, and if it refuses, try again at the next slot. Verification would raise the
-  ceiling, but the owner decided not to verify: at one video a day the cap is not binding.
-- **The image picker does not check the subject.** `pipeline/images.py` takes the first Wikimedia Commons hit
-  that passes licence and width, so a video about cats can come back with no cats in it. The 11 December cats
-  build had six shots and not one cat, including a Nefertem amulet over a line about cat-head amulets. This is
-  being fixed by the durable publisher; do not duplicate the fix, but check the images in the artifact before
-  publishing anything.
-- **No reliable clock.** The cron fires, but at unpredictable intervals of up to a couple of hours, so it
-  cannot hold an 18:00-20:00 slot. Either a durable publisher dispatches at the slot time, or the slot slips.
-=======
 - **YouTube upload cap: ten in a rolling 24 hours.** `uploadLimitExceeded` ("The user has exceeded the
   number of videos they may upload") is counted across desktop, mobile and the API, and it is **not** a
   midnight reset: on 11 December ten uploads went through and the eleventh was refused at 05:38 UTC and
-  again at 08:05 UTC, the second one after midnight Pacific. `state/published_log.json` is the ledger,
+  again at 08:05 UTC, the second attempt after midnight Pacific. `state/published_log.json` is the ledger,
   written the moment an upload returns an id, and `pipeline/quota.py` makes a run stop before it builds
-  anything when the last 24 hours already hold ten. The first ten entries were backfilled from
-  `series/topics.json` and the channel, so their times are close but not exact. Verification would raise
-  the ceiling but the owner decided not to verify: at one video a day the cap is not binding.
-- **The cron does fire, irregularly.** The `schedule` block in `produce.yml` is real: five schedule runs
-  fired on 11 December (05:56, 07:47, 09:34, 11:15 and 12:49 UTC), roughly every one to two hours, and
-  not at the five-minute cadence the cron asks for. So his Telegram word is answered on its own, but a
-  run cannot be relied on to start at a chosen clock time. The 18:00 slot is still dispatched by hand;
-  if nothing dispatches it, nothing publishes at 18:00.
->>>>>>> Stashed changes
+  anything when the last 24 hours already hold ten. Those ten entries were backfilled from the channel and
+  `series/topics.json`, so their times are close but not exact. At ten uploads the first free slot was
+  about 01:40 the next morning, which is why the daily slot is the only sane cadence. Verification would
+  raise the ceiling, but the owner decided not to verify: at one video a day the cap is not binding.
+- **The image picker checks the subject now.** Since 11 December `pipeline/images.py` ranks Commons hits by
+  how many of the query's own words the file title and description name, and drops a shot whose query
+  nothing matches. Before that it took the first hit that passed licence and width, which is how a video
+  called "Cats in Ancient Egypt" came back with six shots and not one cat, including a Nefertem amulet over
+  a line about cat-head amulets. Look at the frames in an artifact before publishing it anyway.
+- **No reliable clock.** The cron fires, but at unpredictable intervals of up to a couple of hours, so it
+  cannot hold an 18:00-20:00 slot. Either a durable publisher dispatches at the slot time, or the slot slips.
 - **Thin articles make short videos.** A short article can pass the gate with four or five shots and land
   around 35 seconds. That is acceptable; padding it would break the first rule.
 - **Two-repo copy.** The local copy is at `/downloads/untold-pipeline`. The remote is the source of truth;
@@ -155,7 +142,8 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
 
 ## Tests
 
-`tests/test_pending.py` covers the claim/retry ledger. It needs no network and no test runner.
-Run it before changing `run.py`, and expect `all checks passed`:
+`tests/test_pending.py` covers the claim/retry ledger and `tests/test_quota.py` the upload allowance.
+Neither needs network or a test runner. Run both before changing `run.py`, and expect `all checks passed`:
 
     python3 tests/test_pending.py
+    python3 tests/test_quota.py

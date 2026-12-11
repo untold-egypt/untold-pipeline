@@ -126,7 +126,10 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
   written the moment an upload returns an id, and `pipeline/quota.py` makes a run stop before it builds
   anything when the last 24 hours already hold ten. Those ten entries were backfilled from the channel and
   `series/topics.json`, so their times are close but not exact. At ten uploads the first free slot was
-  about 01:40 the next morning, which is why the daily slot is the only sane cadence. Verification would
+  about 01:56 the next morning, which is why the daily slot is the only sane cadence. The exact publish
+  times of the live videos are in the channel feed, `https://www.youtube.com/feeds/videos.xml?channel_id=UClvl6LagJiqtYFNQZ2LZLaA`;
+  use it to correct the ledger rather than guessing, because a guess that is minutes early makes a run
+  try an upload the cap will refuse. Verification would
   raise the ceiling, but the owner decided not to verify: at one video a day the cap is not binding.
 - **The image picker checks the subject now.** Since 11 December `pipeline/images.py` ranks Commons hits by
   how many of the query's own words the file title and description name, and drops a shot whose query

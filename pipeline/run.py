@@ -5,7 +5,8 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, gemini, images, narration, render, script, state, telegram, youtube
+from . import config, gemini, images, render, script, state, telegram, youtube
+from . import narration as narrator
 
 CATEGORY_EDUCATION = "27"
 
@@ -110,7 +111,7 @@ def produce(cfg, topic, workdir, dry_run=False):
         if wav.exists() and render.duration(wav) > 0.5:
             log("shot %d narration already made, reusing it" % i)
         else:
-            audio, kind = narration.speak(shot["narration"], voice, tts_model)
+            audio, kind = narrator.speak(shot["narration"], voice, tts_model)
             # Write to a temporary name and rename, so a run that is killed mid-write
             # cannot leave a half-written wav that a later run would reuse.
             part = wav.with_suffix(".part.wav")

@@ -194,7 +194,7 @@ def main(argv=None):
     token = config.env("TELEGRAM_BOT_TOKEN", required=False)
     chat_id = config.env("TELEGRAM_CHAT_ID", required=False)
 
-    if args.poll:
+    if args.poll or args.claim:
         if not (token and chat_id):
             raise SystemExit("missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID")
         st = state.load("telegram", {"offset": None})

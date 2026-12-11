@@ -64,7 +64,12 @@ What a produce run does, in order (`pipeline/run.py`):
    page and looks for the quote. A quote that does not match is repaired once by asking the model to copy a
    real sentence out of the fetched page, then re-checked. A claim that still fails, or whose quote does not
    support it, is dropped together with its shot. Fewer than four surviving shots means nothing is published.
-6. Images come from Wikimedia Commons (`pipeline/images.py`), narration from Edge TTS
+6. Images come from Wikimedia Commons (`pipeline/images.py`). Candidates are ranked by how many of the
+   query's own words the file title and description name, and a shot whose query nothing on the page
+   matches loses its image and is dropped. That ranking is not cosmetic: on 11 December the first
+   Commons hit that passed licence and width gave a video called "Cats in Ancient Egypt" six shots and
+   not one cat, including an amulet of the god Nefertem over a line about cat-head amulets. Narration
+   comes from Edge TTS
    (`pipeline/narration.py`, voice en-US-AndrewNeural, rate -12%), with Gemini PCM as a logged fallback.
    Rendering is `pipeline/render.py` (ffmpeg, 1080x1920).
 7. Tags are built per video (series tags plus the topic's own words). The description opens with that video's
@@ -78,7 +83,9 @@ What a produce run does, in order (`pipeline/run.py`):
 1. Dispatch `mode=produce` with `publish=no`.
 2. Read the run log for the line `first line: ...` and the built duration. Download the artifact and listen to
    `narration.wav` before it goes anywhere (`tools read` transcribes it). Read `factcheck.md`.
-3. If it is good, dispatch `mode=publish` with `run_id` set to that build's run id. That uploads the artifact
+3. If it is good, dispatch `mode=publish` with `run_id` set to that build's run id. Watch the frames, not
+   only the words: the description lists the scenes that survived, so a section it promises is a section
+   that is really in the cut. That uploads the artifact
    and then marks the topic published in `series/topics.json` and advances `next_id`.
 4. Verify from outside: `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<id>&format=json`
    returning 200 with the right title is the proof it is public. Studio state is not proof.
@@ -112,6 +119,7 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
 
 ## Known issues and gotchas
 
+<<<<<<< Updated upstream
 - **YouTube upload cap.** `uploadLimitExceeded` ("The user has exceeded the number of videos they may
   upload") is a rolling 24-hour limit per channel, counted across desktop, mobile and the API. Measured on
   this channel on 11 December: **ten uploads in a rolling 24 hours**. The channel reached ten and the first
@@ -125,6 +133,21 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
   publishing anything.
 - **No reliable clock.** The cron fires, but at unpredictable intervals of up to a couple of hours, so it
   cannot hold an 18:00-20:00 slot. Either a durable publisher dispatches at the slot time, or the slot slips.
+=======
+- **YouTube upload cap: ten in a rolling 24 hours.** `uploadLimitExceeded` ("The user has exceeded the
+  number of videos they may upload") is counted across desktop, mobile and the API, and it is **not** a
+  midnight reset: on 11 December ten uploads went through and the eleventh was refused at 05:38 UTC and
+  again at 08:05 UTC, the second one after midnight Pacific. `state/published_log.json` is the ledger,
+  written the moment an upload returns an id, and `pipeline/quota.py` makes a run stop before it builds
+  anything when the last 24 hours already hold ten. The first ten entries were backfilled from
+  `series/topics.json` and the channel, so their times are close but not exact. Verification would raise
+  the ceiling but the owner decided not to verify: at one video a day the cap is not binding.
+- **The cron does fire, irregularly.** The `schedule` block in `produce.yml` is real: five schedule runs
+  fired on 11 December (05:56, 07:47, 09:34, 11:15 and 12:49 UTC), roughly every one to two hours, and
+  not at the five-minute cadence the cron asks for. So his Telegram word is answered on its own, but a
+  run cannot be relied on to start at a chosen clock time. The 18:00 slot is still dispatched by hand;
+  if nothing dispatches it, nothing publishes at 18:00.
+>>>>>>> Stashed changes
 - **Thin articles make short videos.** A short article can pass the gate with four or five shots and land
   around 35 seconds. That is acceptable; padding it would break the first rule.
 - **Two-repo copy.** The local copy is at `/downloads/untold-pipeline`. The remote is the source of truth;

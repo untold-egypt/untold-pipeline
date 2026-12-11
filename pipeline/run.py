@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, gemini, images, render, script, state, telegram, youtube
+from . import config, gemini, images, quota, render, script, state, telegram, youtube
 from . import narration as narrator
 
 CATEGORY_EDUCATION = "27"
@@ -37,6 +37,40 @@ def msg(cfg, key, **kw):
 
 def log(msg):
     print("[untold] " + msg, flush=True)
+
+
+def require_room():
+    """Stop before building anything the channel cannot upload.
+
+    The cap is the channel's, not ours, and the API only says so after a build
+    has been paid for. Counting our own ledger first keeps a spent day from
+    turning into a wasted video, and keeps a run from claiming it published
+    something YouTube refused.
+    """
+    used = len(quota.recent())
+    if used >= quota.CAP:
+        when = quota.oldest_expiry()
+        tail = (" The oldest of them stops counting at %s UTC."
+                % time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(when))) if when else ""
+        raise SystemExit(
+            "blocked by the upload cap: %d uploads in the last %d hours (limit %d). "
+            "Nothing was built and nothing was published.%s" % (used, quota.WINDOW // 3600, quota.CAP, tail))
+
+
+def mark_published(topic_id, video_id):
+    """Close a topic out after its upload is confirmed."""
+    if not topic_id:
+        return
+    data = config.topics()
+    for t in data.get("topics", []):
+        if t.get("id") == topic_id:
+            t["used"] = True
+            t["status"] = "published"
+            t["video_id"] = video_id
+            t["published_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    data["next_id"] = next((t["id"] for t in data.get("topics", []) if not t.get("used")), None)
+    config.save_topics(data)
+    log("topic %s marked published" % topic_id)
 
 
 def pick_topic(data, override=None):
@@ -177,6 +211,9 @@ def produce(cfg, topic, workdir, dry_run=False):
     if size > limit:
         raise RuntimeError("final file is %.1f MB, over the %d byte limit" % (size / 1e6, limit))
 
+    # The description lists what the video actually shows, so a shot dropped for
+    # want of an image must not leave its caption behind in the scene list.
+    data["shots"] = shots
     credits = [images.credit_line(s["image"]) for s in shots]
     data["sources_used"] = sorted({c.get("source_url") for s in shots
                                    for c in (s.get("claims") or []) if c.get("source_url")})
@@ -214,11 +251,12 @@ def produce(cfg, topic, workdir, dry_run=False):
         return result
 
     result.update(upload_final(cfg, final, data["title"], description,
-                               tags=tags_for(cfg, topic, data)))
+                               tags=tags_for(cfg, topic, data),
+                               topic_id=topic.get("id")))
     return result
 
 
-def upload_final(cfg, final, title, description, tags=None):
+def upload_final(cfg, final, title, description, tags=None, topic_id=None):
     """Put a finished video on the channel and prove it is public from outside."""
     log("upload")
     creds = {"client_id": config.env("YT_CLIENT_ID"),
@@ -229,6 +267,14 @@ def upload_final(cfg, final, title, description, tags=None):
                          cfg["upload"].get("visibility", "public"), creds)
     vid = res["id"]
     log("uploaded %s" % vid)
+    # Both written before the checks that can fail. A run that dies while
+    # verifying must not come back and upload the same message a second time.
+    quota.record(vid)
+    pend = _pending()
+    if pend.get("requested_at"):
+        pend["video_id"] = vid
+        pend["topic_id"] = topic_id or pend.get("topic_id") or ""
+        _save_pending(pend)
     api_public, st = youtube.wait_public(vid, config.env("YOUTUBE_API_KEY", required=False))
     ok, info = youtube.outside_check(vid, title)
     if not ok:
@@ -257,24 +303,16 @@ def main(argv=None):
         cfg = config.series()
         d = Path(args.upload_dir)
         log("publishing the video in %s" % d)
-        res = upload_final(cfg, d / "final.mp4",
-                           (d / "title.txt").read_text(encoding="utf-8").strip(),
-                           (d / "description.txt").read_text(encoding="utf-8"))
+        require_room()
         # The topic stayed queued while the video waited for a look, so close it out
         # here or the next run would make the same video again.
         tid = (d / "topic_id.txt")
         tid = tid.read_text(encoding="utf-8").strip() if tid.exists() else ""
-        if tid:
-            data = config.topics()
-            for t in data.get("topics", []):
-                if t.get("id") == tid:
-                    t["used"] = True
-                    t["status"] = "published"
-                    t["video_id"] = res["video_id"]
-                    t["published_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            data["next_id"] = next((t["id"] for t in data.get("topics", []) if not t.get("used")), None)
-            config.save_topics(data)
-            log("topic %s marked published" % tid)
+        res = upload_final(cfg, d / "final.mp4",
+                           (d / "title.txt").read_text(encoding="utf-8").strip(),
+                           (d / "description.txt").read_text(encoding="utf-8"),
+                           topic_id=tid)
+        mark_published(tid, res["video_id"])
         log("live at https://www.youtube.com/watch?v=%s" % res["video_id"])
         return 0
 
@@ -312,6 +350,21 @@ def main(argv=None):
         if not pending.get("requested_at"):
             log("nothing pending")
             return 0
+        if pending.get("video_id"):
+            # The last fire uploaded it and then died before it could say so.
+            # One message must never become two videos: report this one and close.
+            vid = pending["video_id"]
+            log("already uploaded as %s on an earlier fire, not uploading again" % vid)
+            ok, info = youtube.outside_check(vid, "")
+            if not ok:
+                log("it is still not visible from outside (%s); leaving the request open" % info)
+                return 1
+            mark_published(pending.get("topic_id") or "", vid)
+            _save_pending({})
+            if token and chat_id:
+                telegram.send(token, chat_id, msg(
+                    cfg, "live", url="https://www.youtube.com/shorts/%s" % vid, title=""))
+            return 0
         args.produce = pending.get("topic") or ""
         log("retrying the request from %s, attempt %d"
             % (pending["requested_at"], int(pending.get("attempts") or 0) + 1))
@@ -319,6 +372,9 @@ def main(argv=None):
     if args.produce is None:
         log("nothing to do")
         return 0
+
+    if not args.dry_run:
+        require_room()
 
     data = config.topics()
     result = None

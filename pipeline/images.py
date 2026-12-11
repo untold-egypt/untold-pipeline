@@ -10,7 +10,29 @@ OK_LICENCE_HINTS = ("public domain", "cc0", "cc by", "cc-by", "pd-", "pd ")
 
 
 def _strip_html(s):
-    return re.sub(r"<[^>]+>", "", s or "").strip()
+    # A space, not nothing: the metadata often holds two names in separate tags,
+    # and gluing them together produced credits like "Anonymous (Egypt)Unknown author".
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
+
+
+STOP = {"the", "a", "an", "of", "in", "on", "and", "with", "from", "at", "for", "to", "by",
+        "or", "its", "his", "her", "that", "this"}
+
+
+def _match_score(cand, query):
+    """How many of the query's own words the picture actually names.
+
+    The first Commons hit that passes licence and width is not the picture of the
+    thing that was asked for: a search for cat amulets returns an amulet of a
+    different god first. Ranking by the words in the file's own title and
+    description is what keeps a video about cats from showing no cats at all.
+    """
+    words = [w.strip(",:;.?!'\"()[]-/") for w in (query or "").lower().split()]
+    words = [w for w in words if len(w) > 2 and w not in STOP]
+    if not words:
+        return 0
+    hay = " ".join([cand.get("title", ""), cand.get("description", "")]).lower()
+    return sum(1 for w in words if w in hay)
 
 
 def search(query, limit=12, width=1600, timeout=40):
@@ -58,15 +80,24 @@ def fetch(query, dest, prefer_portrait=True, timeout=90):
     if len(words) > 2:
         tries.append(" ".join(words[:2]))
     cands = []
+    used = query
     for q in tries:
         cands = search(q)
         if cands:
+            used = q
             break
     if not cands:
         return None
+    # Best match on the words the picture names, then portrait, then search order.
+    scores = [(_match_score(c, used), c) for c in cands]
+    best = max(s for s, _ in scores)
+    if best == 0:
+        # Nothing on the first page names anything that was asked for.
+        return None
+    top = [c for s, c in scores if s == best]
     if prefer_portrait:
-        cands.sort(key=lambda c: 0 if (c["height"] or 0) >= (c["width"] or 0) else 1)
-    pick = cands[0]
+        top.sort(key=lambda c: 0 if (c["height"] or 0) >= (c["width"] or 0) else 1)
+    pick = top[0]
     # Wikimedia throttles bursts, so back off instead of failing the whole run.
     last = None
     for attempt in range(4):

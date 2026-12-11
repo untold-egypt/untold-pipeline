@@ -68,6 +68,7 @@ Hard rules:
 - Every factual claim must appear in "claims" with the number of the sentence it comes from. The narration may say only what that sentence says. If a sentence does not cover it, cut the line.
 - Only cite these domains: {domains}. A citation to anywhere else is dropped.
 - image_query must name a real photographable thing: an object, a site, a papyrus, a wall painting. Never a concept, never a face.
+- Name it the way a museum labels it, including the creature or person it shows: "cat amulet", not "amulet"; "mummified cat", not "mummy".
 - No number, age, date, price, duration or rate unless a source states it exactly.
 """
 

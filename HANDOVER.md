@@ -1,0 +1,126 @@
+# Handover: how this channel is produced
+
+Written 11 December 2026 for whoever runs the pipeline next. Read this before touching anything.
+
+The channel is Untold Egypt, `https://www.youtube.com/@untold_egypt_history` (`UClvl6LagJiqtYFNQZ2LZLaA`).
+Owner: Omer Suleiman. He is blind and uses TalkBack on Android, so every message the bot sends him is
+Egyptian Arabic, and nothing user-facing should assume he can see a screen.
+
+## The one rule that outranks everything
+
+Every topic and every piece of information must be completely real. If a topic cannot yield enough real,
+checkable material, drop it and move to the next one. Never publish a thin video to keep a schedule.
+This rule beats volume, always. The fact gate below is what enforces it, and the gate is not to be loosened
+to make numbers look better.
+
+## Where things live
+
+- Pipeline repo: `https://github.com/untold-egypt/untold-pipeline` (public, branch `main`)
+- Policy site and privacy page: `https://untold-egypt.github.io/`
+- Local working copy used tonight: `/downloads/untold-pipeline` (secrets and state are gitignored)
+- Repo secrets, names only: `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`,
+  `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`. `YOUTUBE_API_KEY` is deliberately unset:
+  publishing is verified with oEmbed instead, so no extra quota is spent.
+- The Gemini key for local runs is the file `/tmp/aistudio_key`; the Google AI Studio key itself is also in
+  the user's vault as "Google AI Studio API key (Untold Egypt)". The YouTube refresh token is in the vault as
+  "YouTube refresh token (Untold Egypt)" and is proven to survive a cold start.
+
+Never put a key, token or client secret in a message, a todo, a commit, a log or a chat channel. Read it from
+the vault or from a file.
+
+## How one video is made
+
+The workflow is `.github/workflows/produce.yml` on GitHub Actions. It is dispatched manually or by a caller;
+GitHub's own `schedule` cron is registered but has never once fired for this repo, so do not rely on it.
+
+Inputs:
+
+- `mode`: `poll` (read his Telegram trigger), `produce` (build the next queued topic), `publish`
+  (put an already reviewed video live)
+- `publish`: `yes` or `no`. Use `no` to build a video for review without uploading it.
+- `run_id`: only for `mode=publish`; the run whose video artifact should go up
+- `topic`: optional for `mode=produce`. Plain text picks a one-off topic; `Title | Wikipedia article`
+  pins the exact article, which is how you stop the resolver picking the wrong page.
+
+What a produce run does, in order (`pipeline/run.py`):
+
+1. Picks the topic from `series/topics.json` (the one named by `next_id`, else the first queued one).
+2. `pipeline/script.py: source_sentences` fetches the topic's Wikipedia article and cuts it into numbered
+   sentences. If the topic has an `article` field, that article is used outright. Otherwise it searches.
+   Definitions ("also known as"), broken run-ons and method sentences ("x-ray fluorescence analysis shows")
+   are dropped: they are unlistenable when spoken.
+3. `script.pick_hook` asks the model for the single strangest concrete fact in the list, with three candidate
+   spoken versions. The code takes the first candidate that is a clean sentence: no percentages, no
+   "proves", "is believed", "indicative of", and it must name the subject. That line becomes shot one, fixed
+   in code, quoting its source sentence word for word.
+4. The script model writes 8 to 10 shots, each on a different numbered sentence, 15 to 22 words per shot.
+   Numbers from the opening belong in shot two.
+5. `script.factcheck` is the gate. Every claim must carry a source URL and a quote; the pipeline fetches that
+   page and looks for the quote. A quote that does not match is repaired once by asking the model to copy a
+   real sentence out of the fetched page, then re-checked. A claim that still fails, or whose quote does not
+   support it, is dropped together with its shot. Fewer than four surviving shots means nothing is published.
+6. Images come from Wikimedia Commons (`pipeline/images.py`), narration from Edge TTS
+   (`pipeline/narration.py`, voice en-US-AndrewNeural, rate -12%), with Gemini PCM as a logged fallback.
+   Rendering is `pipeline/render.py` (ffmpeg, 1080x1920).
+7. Tags are built per video (series tags plus the topic's own words). The description opens with that video's
+   own first spoken line and its scene captions, then the sources block.
+8. If the run was told not to publish, it stops here and the workflow keeps `final.mp4`, `narration.wav`,
+   `factcheck.md`, `sources.md`, `script_en.txt`, `script_ar.txt`, `title.txt`, `description.txt` and
+   `topic_id.txt` as an artifact named `video-<run_id>`.
+
+## How to publish with the review step
+
+1. Dispatch `mode=produce` with `publish=no`.
+2. Read the run log for the line `first line: ...` and the built duration. Download the artifact and listen to
+   `narration.wav` before it goes anywhere (`tools read` transcribes it). Read `factcheck.md`.
+3. If it is good, dispatch `mode=publish` with `run_id` set to that build's run id. That uploads the artifact
+   and then marks the topic published in `series/topics.json` and advances `next_id`.
+4. Verify from outside: `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<id>&format=json`
+   returning 200 with the right title is the proof it is public. Studio state is not proof.
+
+Never publish a cut you have not heard. The ear is the only quality check this channel has.
+
+## The queue
+
+`series/topics.json`. Each topic has `id`, `title_en`, `angle`, `anchor`, `status`, `used`, and optionally
+`article` (the exact Wikipedia title). `next_id` names what the next produce run takes.
+
+Add topics with `article` filled in. Without it the search can resolve several different topics to the same
+page, which is how the channel once ended up with four videos from one village.
+
+Deferred topics stay in the file with `status: deferred` and `used: true` so they are skipped but not lost.
+
+## Standing rules
+
+- Facts only, and every sentence traceable to a numbered source sentence. The gate is not negotiable.
+- A thin topic is dropped, not padded.
+- One video a day, published between 18:00 and 20:00 Cairo. No bursts: YouTube's daily upload cap for this
+  channel was reached after nine uploads in a day, and a run of near-identical uploads is the shape the
+  duplicate filters act on.
+- Every message the bot sends Omer is Egyptian Arabic, including failures (`messages_ar` in
+  `series/untold_egypt.json`).
+- Never solve or bypass a captcha. If one blocks a step, stop and report it.
+- Do not re-enable the Apps Script five-minute trigger in his Google account. Its `GH_TOKEN` script property
+  was deleted on 11 December; if the trigger is ever switched back on, a fresh token has to be put in then.
+  Drive production by dispatching the workflow.
+- Titles use the name people search (Tutankhamun, not Tutankhaten). `script.common_names` enforces the map.
+
+## Known issues and gotchas
+
+- **YouTube upload cap.** `uploadLimitExceeded` ("The user has exceeded the number of videos they may
+  upload") is a rolling 24-hour limit per channel, counted across desktop, mobile and the API. It is not a
+  midnight reset. Do not retry in a tight loop; try once, and if it refuses, try again at the next slot.
+  Verification would raise the ceiling but the owner decided not to verify: at one video a day the cap is
+  not binding.
+- **No clock.** Nothing starts a run on a schedule today. Either a durable publisher dispatches at the slot
+  time, or nothing publishes.
+- **Thin articles make short videos.** A short article can pass the gate with four or five shots and land
+  around 35 seconds. That is acceptable; padding it would break the first rule.
+- **Two-repo copy.** The local copy is at `/downloads/untold-pipeline`. The remote is the source of truth;
+  fetch and rebase before pushing.
+
+## Tests
+
+`tests/test_pending.py` covers the claim/retry ledger (12 checks). Run it before changing `run.py`:
+
+    python3 -m pytest tests/ -q

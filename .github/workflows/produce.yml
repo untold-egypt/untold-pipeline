@@ -10,7 +10,7 @@ on:
         options: [poll, produce]
         default: poll
       topic:
-        description: "Optional topic text; only used with mode=produce"
+        description: "Optional topic text, or 'Title | Wikipedia article'; only used with mode=produce"
         required: false
         default: ""
 

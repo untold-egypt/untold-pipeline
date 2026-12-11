@@ -37,7 +37,11 @@ def log(msg):
 def pick_topic(data, override=None):
     topics = data.get("topics", [])
     if override:
-        return {"id": "ADHOC", "title_en": override, "angle": override,
+        # "Title | Wikipedia article" pins the article for a one-off, the same way
+        # a queued topic can carry an "article" field.
+        title, _, article = override.partition("|")
+        title, article = title.strip(), article.strip()
+        return {"id": "ADHOC", "title_en": title, "angle": title, "article": article,
                 "anchor": "", "status": "queued", "used": False}
     nid = data.get("next_id")
     if nid:

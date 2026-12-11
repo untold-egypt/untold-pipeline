@@ -2,11 +2,35 @@
 import base64
 import json
 import os
+import re
 import time
 
 import requests
 
 BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def loads(raw):
+    """Parse the model's JSON.
+
+    The model occasionally wraps the object in a code fence or leaves a trailing
+    comma before a closing brace. Both are repaired here rather than failing a
+    whole video over punctuation.
+    """
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = text[3:]
+        if text.lstrip().lower().startswith("json"):
+            text = text.lstrip()[4:]
+        text = text.split("```")[0]
+    try:
+        return json.loads(text)
+    except ValueError:
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end <= start:
+            raise
+        body = re.sub(r",(\s*[}\]])", r"\1", text[start:end + 1])
+        return json.loads(body)
 
 
 def _key():

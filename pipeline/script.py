@@ -260,9 +260,19 @@ def build_prompt(cfg, topic):
 
 def generate(cfg, topic, model=None):
     model = model or cfg.get("pipeline", {}).get("script_model", "gemini-3.5-flash-lite")
-    raw, _ = gemini.text(build_prompt(cfg, topic), model=model, system=SYSTEM,
-                         temperature=0.6, json_mode=True)
-    data = json.loads(raw)
+    prompt = build_prompt(cfg, topic)
+    data = None
+    last = None
+    for attempt in range(2):
+        raw, _ = gemini.text(prompt, model=model, system=SYSTEM,
+                             temperature=0.6 if attempt == 0 else 0.2, json_mode=True)
+        try:
+            data = gemini.loads(raw)
+            break
+        except ValueError as exc:
+            last = exc
+    if data is None:
+        raise RuntimeError("the model did not return usable JSON: %s" % last)
     url, sentences = source_sentences(topic)
     by_id = {i: t for i, t in enumerate(sentences, start=1)}
     shots = []

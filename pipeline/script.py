@@ -61,6 +61,7 @@ Hard rules:
 - The first shot is the hook. Read every numbered sentence and pick the single strangest concrete fact in the list: a thing that should not be true, an object made of something it should not be made of, a number that surprises, a person doing something odd. Say that fact first, in plain spoken English, as the first thing a viewer hears. Rewrite it for the ear if you need to, but every fact in it must come from that one numbered sentence, and its claim must quote that sentence word for word with its number.
 - Never open with a framing line about what records, texts, sources or historians show, never open with a summary of the topic, and never open with a date on its own.
 - The numbers from the opening sentence belong in shot 2, not in the first breath.
+- The title uses the name people actually type. Tutankhamun, not Tutankhaten: when a name has a common English spelling and an obscure one, the title takes the common one, because nobody searches the obscure one.
 - Never use a sentence that only defines the subject ("X is a ... from ...", "also known as ..."). Never use two sentences that make the same point as the opening or as each other.
 - Then build the rest around that opening: what it was made of, how it happened, what the person did next.
 - Every shot after the hook carries one concrete thing: what a person did, what an object was made of, what it cost, what it looked like, how long it took. Never a summary of a scholarly finding. Never "provides a view into", "reveals much about", "sheds light on".
@@ -432,6 +433,7 @@ def generate(cfg, topic, model=None):
             shot["claims"] = claims
             shots.append(shot)
     data["shots"] = shots[: cfg.get("pipeline", {}).get("max_shots", 8)]
+    data["title"] = common_names(data.get("title") or "")
     sid, spoken = hook
     if sid and spoken:
         # The opening is fixed in code, not left to the model's taste: the line it
@@ -446,6 +448,19 @@ def generate(cfg, topic, model=None):
         data["shots"] = [first] + [sh for sh in rest if sh is not first][: cfg.get("pipeline", {}).get("max_shots", 8) - 1]
         data["hook_sentence_id"] = sid
     return data
+
+
+# Spellings a viewer searches versus spellings only a specialist uses. The title takes
+# the one people type; the narration and the quotes are left exactly as the source has them.
+NAME_FIXES = {"Tutankhaten": "Tutankhamun", "Tutankhaton": "Tutankhamun",
+              "Amenhotep IV": "Akhenaten", "Cheops": "Khufu", "Chephren": "Khafre",
+              "Mycerinus": "Menkaure"}
+
+
+def common_names(title):
+    for odd, usual in NAME_FIXES.items():
+        title = re.sub(r"\b%s\b" % re.escape(odd), usual, title)
+    return title
 
 
 def _windows(text, statement, size=1400, keep=3):

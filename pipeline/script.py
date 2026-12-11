@@ -57,7 +57,7 @@ Return JSON exactly in this shape:
 }}
 
 Hard rules:
-- Write at least 8 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Two or three spoken sentences per shot, 20 to 30 words each, so the finished video runs 45 to 60 seconds. Total narration under {max_words} words.
+- Write at least 8 shots and at most {max_shots}, one idea each, each on a different sentence from the list. Two spoken sentences per shot, 15 to 22 words each, so the finished video runs 45 to 70 seconds. Total narration under {max_words} words.
 - The first shot is the hook. Read every numbered sentence and pick the single strangest concrete fact in the list: a thing that should not be true, an object made of something it should not be made of, a number that surprises, a person doing something odd. Say that fact first, in plain spoken English, as the first thing a viewer hears. Rewrite it for the ear if you need to, but every fact in it must come from that one numbered sentence, and its claim must quote that sentence word for word with its number.
 - Never open with a framing line about what records, texts, sources or historians show, never open with a summary of the topic, and never open with a date on its own.
 - The numbers from the opening sentence belong in shot 2, not in the first breath.

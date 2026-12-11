@@ -4,8 +4,13 @@ on:
     - cron: "2-59/5 * * * *"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "poll = check his Telegram trigger, produce = make the next queued topic now"
+        type: choice
+        options: [poll, produce]
+        default: poll
       topic:
-        description: "Optional topic; leave empty to take the next one from the queue"
+        description: "Optional topic text; only used with mode=produce"
         required: false
         default: ""
 
@@ -34,7 +39,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Poll the trigger and produce one Short
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.mode != 'produce'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -46,7 +51,7 @@ jobs:
         run: python -m pipeline.run --poll
 
       - name: Produce now (manual run)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'produce'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

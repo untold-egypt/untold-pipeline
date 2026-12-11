@@ -38,7 +38,7 @@ jobs:
       - name: Install python deps
         run: pip install -r requirements.txt
 
-      - name: Poll the trigger and produce one Short
+      - name: Read his message and claim it
         if: github.event_name == 'schedule' || inputs.mode != 'produce'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -48,7 +48,34 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: python -m pipeline.run --poll
+        run: python -m pipeline.run --claim
+
+      - name: Save the offset before any video is built
+        if: github.event_name == 'schedule' || inputs.mode != 'produce'
+        run: |
+          git config user.name "untold-bot"
+          git config user.email "untold-bot@users.noreply.github.com"
+          git add state/
+          git diff --quiet --cached || git commit -m "state: read up to $(date -u +%FT%TZ)"
+          git pull --rebase --autostash origin main || true
+          git push || true
+
+      - name: Produce one Short if a message was claimed
+        if: github.event_name == 'schedule' || inputs.mode != 'produce'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          if [ -f /tmp/untold/claimed.json ]; then
+            python -m pipeline.run --produce "$(python -c 'import json;print(json.load(open("/tmp/untold/claimed.json"))["topic"])')"
+          else
+            echo "no message was claimed, nothing to produce"
+          fi
 
       - name: Produce now (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'produce'

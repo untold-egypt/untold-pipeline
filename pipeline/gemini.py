@@ -52,6 +52,10 @@ def _post(model, body, timeout=240, attempts=4):
         if r.status_code == 200:
             return r.json()
         last = f"{r.status_code} {r.text[:400]}"
+        # A daily quota will not refill for hours, so retrying only burns the
+        # run's whole budget. Fail at once and let the caller tell him.
+        if r.status_code == 429 and re.search(r"per day|per_day|PerDay", r.text, re.I):
+            raise RuntimeError(f"daily quota reached for {model}: {r.text[:200]}")
         # 429 = per-minute limit on the free tier; back off and retry.
         if r.status_code in (429, 500, 503):
             time.sleep(20 * (i + 1))

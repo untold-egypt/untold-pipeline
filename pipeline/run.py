@@ -184,6 +184,7 @@ def produce(cfg, topic, workdir, dry_run=False):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--poll", action="store_true")
+    ap.add_argument("--claim", action="store_true")
     ap.add_argument("--produce", nargs="?", const="", default=None)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
@@ -204,6 +205,16 @@ def main(argv=None):
             return 0
         override = found.replace(word, "", 1).strip() or None
         telegram.send(token, chat_id, msg(cfg, "started"))
+        if args.claim:
+            # Hand the request to a later step through a file, so the offset is
+            # committed before any video is started. A produce takes minutes and
+            # the trigger keeps firing; without this the same message is read
+            # again and the same video is built twice.
+            config.WORK.mkdir(parents=True, exist_ok=True)
+            (config.WORK / "claimed.json").write_text(
+                json.dumps({"topic": override or ""}, ensure_ascii=False), encoding="utf-8")
+            log("claimed: %s" % (override or "the next topic"))
+            return 0
         args.produce = override if override else ""
 
     if args.produce is None:

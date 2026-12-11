@@ -351,6 +351,10 @@ def pick_hook(sentences, model, title=""):
         for line in spoken:
             if _clean_hook(line):
                 return sid, line
+        # Better a chosen sentence with a rough edge than no fixed opening at all.
+        for line in spoken:
+            if 4 <= len(line.split()) <= 24 and line.endswith((".", "!", "?")):
+                return sid, line
     return None, ""
 
 
@@ -363,7 +367,9 @@ def _clean_hook(line):
     words = line.split()
     if not (5 <= len(words) <= 20):
         return False
-    if re.search(r"\d", line):
+    # A year is part of a story ("in 60 BC people lynched a Roman for killing a cat");
+    # a percentage is a lab result. Only the second one disqualifies an opening.
+    if re.search(r"\d\s*%|\d\s*percent|\bpercent\b", line.lower()):
         return False
     low = line.lower()
     if any(b in low for b in BANNED_HOOK):

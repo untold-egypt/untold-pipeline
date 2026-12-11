@@ -57,6 +57,10 @@ def search(query, limit=12, width=1600, timeout=40):
             continue
         if int(info.get("width") or 0) < 1200:
             continue
+        # Graphics, not photographs. A transparent PNG rendered as a blank white
+        # frame in the middle of the cats video on 11 December.
+        if page.get("title", "").lower().endswith((".png", ".svg", ".gif")):
+            continue
         out.append({
             "title": page.get("title", ""),
             "url": info.get("thumburl") or info.get("url"),

@@ -54,7 +54,20 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg):
     cap = Path(str(out_path) + ".cap.txt")
     cap.write_text((caption or "")[:34], encoding="utf-8")
     cred = Path(str(out_path) + ".cred.txt")
-    cred.write_text(credit or "", encoding="utf-8")
+    # Wrapped and shrunk so the credit stays inside the frame. On 11 December a
+    # long credit ran off the right edge of the video, half of it unreadable.
+    words, lines, line = (credit or "").split(), [], ""
+    for word in words:
+        if line and len(line) + 1 + len(word) > 46:
+            lines.append(line)
+            line = word
+        else:
+            line = (line + " " + word).strip()
+    if line:
+        lines.append(line)
+    credit_text = "\n".join(lines[:3])
+    cred.write_text(credit_text, encoding="utf-8")
+    cred_size = 25 if max((len(x) for x in lines[:3]), default=0) <= 50 else 21
     margin = 430
     vf = (
         "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
@@ -62,10 +75,10 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg):
         "drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
         "shadowx=2:shadowy=2:shadowcolor=black@0.5:x=(w-text_w)/2:y=h-%d-text_h:"
         "alpha='if(lt(t,0.4),t/0.4,1)',"
-        "drawtext=textfile='%s':fontfile='%s':fontsize=25:fontcolor=0xD8D8D8:"
+        "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
         "box=1:boxcolor=black@0.6:boxborderw=12:line_spacing=6:x=40:y=118:"
         "alpha='if(lt(t,0.4),t/0.4,1)'"
-    ) % (w, h, w, h, w, h, fps, cap, font, margin, cred, font)
+    ) % (w, h, w, h, w, h, fps, cap, font, margin, cred, font, cred_size)
     _run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
           "-t", "%.2f" % seconds, "-vf", vf, "-an",
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",

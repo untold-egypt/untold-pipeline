@@ -1,6 +1,6 @@
 {
   "series": "untold_egypt",
-  "next_id": "T08",
+  "next_id": "T09",
   "topics": [
     {
       "id": "T04",
@@ -48,8 +48,10 @@
       "title_en": "Fish, dried and salted",
       "angle": "Fish in the ration and in the diet, from Nile species to the dried fish in the lists",
       "anchor": "Deir el-Medina ration lists; dietary studies",
-      "status": "queued",
-      "used": false
+      "status": "published",
+      "used": true,
+      "video_id": "JGIBsv2S1QQ",
+      "published_at": "2026-12-11T04:39:05Z"
     },
     {
       "id": "T09",

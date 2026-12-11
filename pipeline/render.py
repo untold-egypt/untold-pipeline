@@ -20,6 +20,20 @@ def pcm_to_wav(pcm, wav_path, rate=24000):
     return wav_path
 
 
+def audio_to_wav(data, kind, wav_path, rate=24000):
+    """Turn whatever the narration engine returned into the wav the assembly wants."""
+    if kind == "pcm":
+        return pcm_to_wav(data, wav_path, rate)
+    src = Path(str(wav_path) + ".src")
+    src.write_bytes(data)
+    try:
+        _run(["ffmpeg", "-y", "-i", str(src), "-ac", "1", "-ar", str(rate),
+              "-f", "wav", str(wav_path)])
+    finally:
+        src.unlink(missing_ok=True)
+    return wav_path
+
+
 def duration(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                           "-of", "default=nw=1:nk=1", str(path)],

@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, gemini, images, render, script, state, telegram, youtube
+from . import config, gemini, images, narration, render, script, state, telegram, youtube
 
 CATEGORY_EDUCATION = "27"
 
@@ -110,14 +110,14 @@ def produce(cfg, topic, workdir, dry_run=False):
         if wav.exists() and render.duration(wav) > 0.5:
             log("shot %d narration already made, reusing it" % i)
         else:
-            pcm = gemini.tts(shot["narration"], voice, tts_model)
+            audio, kind = narration.speak(shot["narration"], voice, tts_model)
             # Write to a temporary name and rename, so a run that is killed mid-write
             # cannot leave a half-written wav that a later run would reuse.
             part = wav.with_suffix(".part.wav")
-            render.pcm_to_wav(pcm, part)
+            render.audio_to_wav(audio, kind, part)
             part.replace(wav)
-            if i < len(shots):
-                time.sleep(21)  # free tier allows 3 TTS requests a minute
+            if kind == "pcm" and i < len(shots):
+                time.sleep(21)  # the fallback engine allows three requests a minute
         shot["wav"] = wav
         shot["seconds"] = render.duration(wav)
         wavs += [wav, gap]

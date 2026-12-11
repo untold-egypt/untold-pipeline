@@ -311,7 +311,7 @@ Do not choose a sentence that only defines the subject, a sentence that lists a 
 
 {sources}
 
-Then say that fact out loud the way a person would say it. Write three different versions, best first. Each one is a single clean sentence of at most 18 words, naming the thing itself. No numbers, no percentages and no measurements in any of them: if the sentence you chose is a measurement, say what it means instead. No "proves", "suggests", "is believed", "is accepted", "indicative of". The test is whether a stranger could repeat it to a friend in one breath, and the shape to aim for is "the iron in his dagger came from the sky". Keep every name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
+Then say that fact out loud the way a person would say it. Write three different versions, best first. Each one is a single clean sentence of at most 18 words, naming the thing itself, and naming the subject of the video (the cats, the dagger, the pyramid) so a viewer knows in one breath what it is about. No numbers, no percentages and no measurements in any of them: if the sentence you chose is a measurement, say what it means instead. No "proves", "suggests", "is believed", "is accepted", "indicative of". The test is whether a stranger could repeat it to a friend in one breath, and the shape to aim for is "the iron in his dagger came from the sky". Keep every name and material that is in the sentence you chose, add nothing that is not in it, and do not begin with "This" or "It".
 
 Return JSON exactly: {{"sentence_id": 3, "spoken": ["...", "...", "..."]}}"""
 

@@ -1,6 +1,6 @@
 {
   "series": "untold_egypt",
-  "next_id": "T07",
+  "next_id": "T08",
   "topics": [
     {
       "id": "T04",
@@ -38,8 +38,10 @@
       "title_en": "The laundry list: linen, natron and a washerman",
       "angle": "Clothing in the village and who washed it",
       "anchor": "Deir el-Medina laundry accounts on ostraca",
-      "status": "queued",
-      "used": false
+      "status": "published",
+      "used": true,
+      "video_id": "PmmeC7OmRKs",
+      "published_at": "2026-12-11T04:36:34Z"
     },
     {
       "id": "T08",

@@ -191,6 +191,10 @@ FRAMING = ("provide", "provides", "reveal", "reveals", "indicate", "indicates",
            "regarded", "scholarly", "attested")
 
 
+METHOD_WORDS = ("spectrometer", "fluorescence", "spectroscopy", "derived from", "consistent with the composition",
+                "analysis shows", "study published", "study determined", "study found")
+
+
 def _hook_score(sentence):
     """How well one source sentence works as something a stranger will listen to.
 
@@ -270,6 +274,10 @@ def source_sentences(topic, limit=60):
             # Run-on sentences that end on a comma-tacked word ("... referred to as, stars.")
             # read as broken when spoken, and cleaning them up would be inventing.
             if re.search(r",\s+[a-z]+\.$", sent) or sent.count(",") > 4:
+                continue
+            # A method sentence ("x-ray fluorescence spectrometer analysis shows that...")
+            # is unlistenable when spoken and its finding is said better elsewhere.
+            if any(w in sent.lower() for w in METHOD_WORDS):
                 continue
             # Cutting on ". " splits parenthetical dates off their sentence, which
             # leaves fragments like "2686 BC), Anubis was portrayed...".

@@ -30,8 +30,13 @@ the vault or from a file.
 
 ## How one video is made
 
-The workflow is `.github/workflows/produce.yml` on GitHub Actions. It is dispatched manually or by a caller;
-GitHub's own `schedule` cron is registered but has never once fired for this repo, so do not rely on it.
+The workflow is `.github/workflows/produce.yml` on GitHub Actions. It is dispatched manually or by a caller.
+
+The `schedule` cron does fire here, but at GitHub's own throttled pace, not the five minutes the expression
+asks for: on 11 December there were six schedule runs, between 04:10 and 12:49 UTC, roughly every one and
+three quarter hours. A fire can also die on a transient network error (one did, on the Telegram claim step,
+with a connection reset); the claim ledger means nothing is lost, the next fire reads the same message again.
+Because the timing is that loose, a precise publish slot cannot rely on the cron: dispatch explicitly.
 
 Inputs:
 
@@ -108,12 +113,18 @@ Deferred topics stay in the file with `status: deferred` and `used: true` so the
 ## Known issues and gotchas
 
 - **YouTube upload cap.** `uploadLimitExceeded` ("The user has exceeded the number of videos they may
-  upload") is a rolling 24-hour limit per channel, counted across desktop, mobile and the API. It is not a
-  midnight reset. Do not retry in a tight loop; try once, and if it refuses, try again at the next slot.
-  Verification would raise the ceiling but the owner decided not to verify: at one video a day the cap is
-  not binding.
-- **No clock.** Nothing starts a run on a schedule today. Either a durable publisher dispatches at the slot
-  time, or nothing publishes.
+  upload") is a rolling 24-hour limit per channel, counted across desktop, mobile and the API. Measured on
+  this channel on 11 December: **ten uploads in a rolling 24 hours**. The channel reached ten and the first
+  slot freed at about 01:40 the next morning, so it is a rolling window, not a midnight-Pacific reset. Do not
+  retry in a tight loop; try once, and if it refuses, try again at the next slot. Verification would raise the
+  ceiling, but the owner decided not to verify: at one video a day the cap is not binding.
+- **The image picker does not check the subject.** `pipeline/images.py` takes the first Wikimedia Commons hit
+  that passes licence and width, so a video about cats can come back with no cats in it. The 11 December cats
+  build had six shots and not one cat, including a Nefertem amulet over a line about cat-head amulets. This is
+  being fixed by the durable publisher; do not duplicate the fix, but check the images in the artifact before
+  publishing anything.
+- **No reliable clock.** The cron fires, but at unpredictable intervals of up to a couple of hours, so it
+  cannot hold an 18:00-20:00 slot. Either a durable publisher dispatches at the slot time, or the slot slips.
 - **Thin articles make short videos.** A short article can pass the gate with four or five shots and land
   around 35 seconds. That is acceptable; padding it would break the first rule.
 - **Two-repo copy.** The local copy is at `/downloads/untold-pipeline`. The remote is the source of truth;

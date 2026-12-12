@@ -17,9 +17,20 @@ def overlay_text(text):
     than shown as a box.
     """
     s = unicodedata.normalize("NFKC", text or "")
-    s = re.sub("[\u00a0\u1680\u2000-\u200b\u202f\u205f\u2060\u3000]", " ", s)
+    # Every space-like and every invisible formatting character becomes a space,
+    # including the directional marks (U+200E/U+200F) and the bidi controls that
+    # an attribution string can carry invisibly. DejaVu draws each of those as an
+    # empty box, which is how one appeared after "Wikimedia Commons /" on the
+    # mortar credit on 12 December even though the text read as clean ASCII.
+    s = re.sub("[\u00a0\u1680\u2000-\u200f\u202a-\u202e\u202f\u205f"
+               "\u2060-\u206f\u3000\ufeff]", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
-    return "".join(ch for ch in s if ord(ch) < 0x2100)
+    for a, b in (("\u2013", "-"), ("\u2014", "-"), ("\u2018", "'"), ("\u2019", "'"),
+                 ("\u201c", '"'), ("\u201d", '"'), ("\u2026", "...")):
+        s = s.replace(a, b)
+    # Anything left outside printable ASCII is a character this font may not
+    # have, and a caption is never the place to gamble on that.
+    return "".join(ch for ch in s if 32 <= ord(ch) <= 126)
 
 
 

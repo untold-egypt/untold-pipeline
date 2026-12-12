@@ -1,7 +1,26 @@
 """ffmpeg assembly: 1080x1920, slow push on a real photograph, one caption cue, credit block, narration."""
+import re
 import subprocess
+import unicodedata
 import wave
 from pathlib import Path
+
+
+def overlay_text(text):
+    """Text the overlay font can actually draw.
+
+    Wikimedia attribution and model-written titles arrive with non-breaking and
+    narrow spaces. DejaVu Sans has no glyph for those, so they render as an empty
+    box in the middle of the caption: on 12 December the title read
+    "Building the Great[]Pyramid of Giza" on screen. Everything here is normalised
+    to a plain space, and anything the font has no coverage for is dropped rather
+    than shown as a box.
+    """
+    s = unicodedata.normalize("NFKC", text or "")
+    s = re.sub("[\u00a0\u1680\u2000-\u200b\u202f\u205f\u2060\u3000]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return "".join(ch for ch in s if ord(ch) < 0x2100)
+
 
 
 def _run(cmd):
@@ -52,11 +71,11 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, ope
     w, h = fmt.get("width", 1080), fmt.get("height", 1920)
     font = onscreen_cfg.get("font", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
     cap = Path(str(out_path) + ".cap.txt")
-    cap.write_text((caption or "")[:34], encoding="utf-8")
+    cap.write_text((overlay_text(caption)[:34] or " "), encoding="utf-8")
     cred = Path(str(out_path) + ".cred.txt")
     # Wrapped and shrunk so the credit stays inside the frame. On 11 December a
     # long credit ran off the right edge of the video, half of it unreadable.
-    words, lines, line = (credit or "").split(), [], ""
+    words, lines, line = overlay_text(credit).split(), [], ""
     for word in words:
         if line and len(line) + 1 + len(word) > 46:
             lines.append(line)
@@ -65,7 +84,7 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, ope
             line = (line + " " + word).strip()
     if line:
         lines.append(line)
-    credit_text = "\n".join(lines[:3])
+    credit_text = "\n".join(lines[:3]) or "Wikimedia Commons"
     cred.write_text(credit_text, encoding="utf-8")
     cred_size = 25 if max((len(x) for x in lines[:3]), default=0) <= 50 else 21
     margin = 430
@@ -85,7 +104,7 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, ope
                  "alpha='if(lt(t,0.3),t/0.3,1)'" % (cred, font, cred_size)]
         if opening_title:
             title_file = Path(str(out_path) + ".title.txt")
-            words, lines, line = opening_title.split(), [], ""
+            words, lines, line = overlay_text(opening_title).split(), [], ""
             for word in words:
                 if line and len(line) + 1 + len(word) > 18:
                     lines.append(line)

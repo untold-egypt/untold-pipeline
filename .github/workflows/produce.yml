@@ -18,6 +18,11 @@ on:
         description: "publish only: the run id whose video artifact should go live"
         required: false
         default: ""
+      clips:
+        description: "produce only: yes = lay the generated clips into their shots, no = the still-only cut"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
       topic:
         description: "Optional topic text, or 'Title | Wikipedia article'; only used with mode=produce"
         required: false
@@ -84,6 +89,7 @@ jobs:
       - name: Produce now (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'produce'
         env:
+          NO_CLIPS: ${{ inputs.clips == 'no' && '1' || '0' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

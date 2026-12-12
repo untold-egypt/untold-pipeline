@@ -67,7 +67,7 @@ def silence(path, seconds=0.3, rate=24000):
 
 
 def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
-               opening_title=None, clip=None, clip_seconds=0.0):
+               opening_title=None, clip=None, clip_seconds=0.0, clip_start=0.0):
     """One shot: a still, a generated clip, or a clip that hands over to a still.
 
     A clip is never stretched to fill its shot. Played slower than about 0.95x a
@@ -141,11 +141,15 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
 
     if clip:
         have = duration(clip) or 0.0
-        want = float(clip_seconds or have or seconds)
-        play = min(want, have, seconds) if have else min(want, seconds)
+        begin = max(float(clip_start or 0.0), 0.0)
+        left = max(have - begin, 0.0) if have else seconds
+        want = float(clip_seconds or left or seconds)
+        play = min(want, left, seconds)
         rest = seconds - play
-        clip_f = ("trim=0:%.3f,setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,"
-                  "crop=%d:%d,setsar=1,fps=%d" % (play, w, h, w, h, fps))
+        # begin trims the head of the clip: a rutted track in its first seconds
+        # made a Bronze Age quarry read as a working quarry today.
+        clip_f = ("trim=%.3f:%.3f,setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,"
+                  "crop=%d:%d,setsar=1,fps=%d" % (begin, begin + play, w, h, w, h, fps))
         if rest <= 0.25:
             # The clip fills the shot. Normal speed, never slowed to fit.
             _run(["ffmpeg", "-y", "-i", str(clip), "-t", "%.2f" % seconds,

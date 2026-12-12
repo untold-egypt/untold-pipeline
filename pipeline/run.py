@@ -1,5 +1,6 @@
 """One entry point. Poll the trigger, produce one Short, publish it, prove it is live."""
 import argparse
+import os
 import re
 import json
 import sys
@@ -165,6 +166,10 @@ def produce(cfg, topic, workdir, dry_run=False):
     tts_model = pipe.get("tts_model", "gemini-2.5-flash-preview-tts")
     script_model = pipe.get("script_model", "gemini-3.5-flash-lite")
 
+    if os.environ.get("NO_CLIPS") == "1":
+        topic = dict(topic)
+        topic.pop("clips", None)
+        log("clips switched off for this run: still-only cut")
     if topic.get("clips") and not (topic.get("fixed_script") or {}).get("shots"):
         # Footage is made for one exact set of words. If a rebuild were allowed to
         # write a new script, the clips would end up under narration they were not
@@ -232,6 +237,7 @@ def produce(cfg, topic, workdir, dry_run=False):
                 if path.exists():
                     shot["clip"] = {"path": str(path), "file": clip["file"]}
                     shot["clip_seconds"] = float(clip.get("seconds") or 0.0)
+                    shot["clip_start"] = float(clip.get("start") or 0.0)
                     log("shot %d gets clip %s" % (i, clip["file"]))
                 else:
                     log("clip %s is missing, shot %d stays a still" % (clip["file"], i))
@@ -275,7 +281,8 @@ def produce(cfg, topic, workdir, dry_run=False):
                           shot.get("onscreen", ""), credit, cfg["format"], cfg.get("onscreen", {}),
                           opening_title=data.get("title", "") if i == 1 else None,
                           clip=Path(clip["path"]) if clip else None,
-                          clip_seconds=float(shot.get("clip_seconds") or 0.0))
+                          clip_seconds=float(shot.get("clip_seconds") or 0.0),
+                          clip_start=float(shot.get("clip_start") or 0.0))
         videos.append(out)
     silent = render.concat(videos, workdir / "video.mp4")
     narration = render.concat(wavs, workdir / "narration.wav")

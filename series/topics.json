@@ -289,17 +289,20 @@
         {
           "match": "2.3 million large blocks",
           "file": "assets/clips/t18/clip1.mp4",
-          "seconds": 0
+          "seconds": 0,
+          "start": 0
         },
         {
           "match": "5.5 million tonnes",
           "file": "assets/clips/t18/clip2.mp4",
-          "seconds": 0
+          "seconds": 0,
+          "start": 1.5
         },
         {
           "match": "146.6 metres",
           "file": "assets/clips/t18/clip3.mp4",
-          "seconds": 6.0
+          "seconds": 6.0,
+          "start": 0
         }
       ]
     },

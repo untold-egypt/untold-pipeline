@@ -28,10 +28,40 @@ def overlay_text(text):
     for a, b in (("\u2013", "-"), ("\u2014", "-"), ("\u2018", "'"), ("\u2019", "'"),
                  ("\u201c", '"'), ("\u201d", '"'), ("\u2026", "...")):
         s = s.replace(a, b)
-    # Anything left outside printable ASCII is a character this font may not
-    # have, and a caption is never the place to gamble on that.
-    return "".join(ch for ch in s if 32 <= ord(ch) <= 126)
+    # Printable ASCII plus Latin-1: DejaVu covers accented letters, and dropping
+    # them turned the photographer "Jorge Lascar" into "Jorge Lscar" on screen.
+    # Anything else is a character this font may not have.
+    return "".join(ch for ch in s if 32 <= ord(ch) <= 126 or 160 <= ord(ch) <= 255)
 
+
+
+def wrap_lines(text, width, max_lines=3):
+    """Split text into short lines. Returns a list, never a string with newlines."""
+    words, lines, line = overlay_text(text).split(), [], ""
+    for word in words:
+        if line and len(line) + 1 + len(word) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = (line + " " + word).strip()
+    if line:
+        lines.append(line)
+    return lines[:max_lines] or [" "]
+
+
+def _draw_lines(prefix, lines, font, size, x_expr, y_first, line_height, colour="0xD8D8D8",
+                box_alpha=0.72, alpha="if(lt(t,0.3),t/0.3,1)"):
+    """One drawtext per line, stacked downward from y_first."""
+    parts = []
+    for i, line in enumerate(lines):
+        f = Path(prefix + (".%d" % i) + ".txt")
+        f.write_text(line, encoding="utf-8")
+        parts.append(
+            "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=%s:"
+            "box=1:boxcolor=black@%s:boxborderw=14:line_spacing=6:x=%s:y=%s:alpha='%s'"
+            % (f, font, size, colour, box_alpha, x_expr,
+               ("%d+%d*%d" % (y_first, i, line_height)) if i else str(y_first), alpha))
+    return parts
 
 
 def _run(cmd):
@@ -92,18 +122,9 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
     cap = Path(str(out_path) + ".cap.txt")
     cap.write_text((overlay_text(caption)[:34] or " "), encoding="utf-8")
     cred = Path(str(out_path) + ".cred.txt")
-    words, lines, line = overlay_text(credit).split(), [], ""
-    for word in words:
-        if line and len(line) + 1 + len(word) > 46:
-            lines.append(line)
-            line = word
-        else:
-            line = (line + " " + word).strip()
-    if line:
-        lines.append(line)
-    credit_text = "\n".join(lines[:3]) or "Wikimedia Commons"
-    cred.write_text(credit_text, encoding="utf-8")
-    cred_size = 25 if max((len(x) for x in lines[:3]), default=0) <= 50 else 21
+    lines = wrap_lines(credit, 46, 3) or ["Wikimedia Commons"]
+    cred.write_text(" ".join(lines), encoding="utf-8")
+    cred_size = 25 if max((len(x) for x in lines), default=0) <= 50 else 21
     margin = 430
     base = (
         "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
@@ -115,37 +136,21 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
             "drawtext=textfile='%s':fontfile='%s':fontsize=52:fontcolor=white:"
             "box=1:boxcolor=black@0.72:boxborderw=18:line_spacing=6:x=(w-text_w)/2:y=168:"
             "alpha='if(lt(t,0.3),t/0.3,1)'" % (cap, font))
-        overlay.append(
-            "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
-            "box=1:boxcolor=black@0.72:boxborderw=14:line_spacing=6:x=44:y=h-330:"
-            "alpha='if(lt(t,0.3),t/0.3,1)'" % (cred, font, cred_size))
+        overlay += _draw_lines(str(out_path) + ".cred", lines, font, cred_size,
+                               "44", 1590, 34)
         if opening_title:
-            title_file = Path(str(out_path) + ".title.txt")
-            twords, tlines, tline = overlay_text(opening_title).split(), [], ""
-            for word in twords:
-                if tline and len(tline) + 1 + len(word) > 18:
-                    tlines.append(tline)
-                    tline = word
-                else:
-                    tline = (tline + " " + word).strip()
-            if tline:
-                tlines.append(tline)
-            title_file.write_text("\n".join(tlines[:4]), encoding="utf-8")
-            overlay.append(
-                "drawtext=textfile='%s':fontfile='%s':fontsize=64:fontcolor=white:"
-                "box=1:boxcolor=black@0.78:boxborderw=26:line_spacing=10:"
-                "x=(w-text_w)/2:y=(h-text_h)/2:"
-                "alpha='if(lt(t,0.35),t/0.35,if(lt(t,1.35),1,if(lt(t,1.7),(1.7-t)/0.35,0)))'"
-                % (title_file, font))
+            tlines = wrap_lines(opening_title, 18, 4)
+            top = int(h / 2 - len(tlines) * 40)
+            overlay += _draw_lines(str(out_path) + ".title", tlines, font, 64,
+                                   "(w-text_w)/2", top, 80, colour="white", box_alpha=0.78,
+                                   alpha="if(lt(t,0.35),t/0.35,if(lt(t,1.35),1,if(lt(t,1.7),(1.7-t)/0.35,0)))")
     else:
         overlay.append(
             "drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
             "shadowx=2:shadowy=2:shadowcolor=black@0.5:x=(w-text_w)/2:y=h-%d-text_h:"
             "alpha='if(lt(t,0.4),t/0.4,1)'" % (cap, font, margin))
-        overlay.append(
-            "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
-            "box=1:boxcolor=black@0.6:boxborderw=12:line_spacing=6:x=40:y=118:"
-            "alpha='if(lt(t,0.4),t/0.4,1)'" % (cred, font, cred_size))
+        overlay += _draw_lines(str(out_path) + ".cred", lines, font, cred_size,
+                               "40", 118, 34, box_alpha=0.6, alpha="if(lt(t,0.4),t/0.4,1)")
     chain = ",".join(overlay)
     enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
            "-pix_fmt", "yuv420p", "-r", str(fps), "-an", str(out_path)]

@@ -164,15 +164,15 @@
       "pinned_images": [
         {
           "match": "cased entirely in white limestone",
-          "file": "File:KhufuPyramidCasingStone-BritishMuseum-August19-08.jpg"
+          "file": "File:Great Pyramid (Pyramid of Cheops Khufu), Giza, GG, EGY (40936215363).jpg"
         },
         {
           "match": "predates the custom of inscribing",
-          "file": "File:Great Pyramid of Giza.jpg"
+          "file": "File:The Great Pyramid of Giza from southeast corner.JPG"
         },
         {
           "match": "2.3 million large blocks",
-          "file": "File:Pyramid of Cheops (14793427384).jpg"
+          "file": "File:KhufuPyramidCasingStone-BritishMuseum-August19-08.jpg"
         },
         {
           "match": "5.5 million tonnes",
@@ -180,7 +180,7 @@
         },
         {
           "match": "mortar",
-          "file": "File:Cheops pyramid 02.jpg"
+          "file": "File:Great Pyramid (Pyramid of Cheops Khufu), Giza, GG, EGY (47902738551).jpg"
         },
         {
           "match": "146.6 metres",
@@ -188,7 +188,7 @@
         },
         {
           "match": "king's chamber",
-          "file": "File:Khufu Pyramid - King's Chamber.jpg"
+          "file": "File:Pyramid of Cheops - side.jpg"
         }
       ],
       "fixed_script": {
@@ -196,7 +196,7 @@
         "shots": [
           {
             "narration": "At completion the Great Pyramid was cased entirely in white limestone. What you see today is the core underneath.",
-            "onscreen": "Cased in white limestone",
+            "onscreen": "What you see today is the core",
             "image_query": "Great Pyramid casing stones limestone",
             "claims": [
               {
@@ -273,7 +273,7 @@
           },
           {
             "narration": "The largest blocks, weighing 25 to 80 tonnes, form the ceilings of the King's chamber and the relieving chambers above it.",
-            "onscreen": "80-tonne chamber ceilings",
+            "onscreen": "25 to 80 tonnes per block",
             "image_query": "King's Chamber Great Pyramid",
             "claims": [
               {

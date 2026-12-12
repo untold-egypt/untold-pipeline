@@ -66,15 +66,21 @@ def silence(path, seconds=0.3, rate=24000):
     return path
 
 
-def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, opening_title=None):
+def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
+               opening_title=None, clip=None, clip_seconds=0.0):
+    """One shot: a still, a generated clip, or a clip that hands over to a still.
+
+    A clip is never stretched to fill its shot. Played slower than about 0.95x a
+    landscape push-in reads as a broken video, so a clip shorter than its shot
+    plays at normal speed and the shot's own still carries the remainder. The
+    caption is drawn once over the joined timeline, so it does not fade twice.
+    """
     fps = fmt.get("fps", 24)
     w, h = fmt.get("width", 1080), fmt.get("height", 1920)
     font = onscreen_cfg.get("font", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
     cap = Path(str(out_path) + ".cap.txt")
     cap.write_text((overlay_text(caption)[:34] or " "), encoding="utf-8")
     cred = Path(str(out_path) + ".cred.txt")
-    # Wrapped and shrunk so the credit stays inside the frame. On 11 December a
-    # long credit ran off the right edge of the video, half of it unreadable.
     words, lines, line = overlay_text(credit).split(), [], ""
     for word in words:
         if line and len(line) + 1 + len(word) > 46:
@@ -92,62 +98,70 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, ope
         "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
         "zoompan=z='min(1+0.0009*on,1.10)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=%dx%d:fps=%d"
     ) % (w, h, w, h, w, h, fps)
+    overlay = []
     if onscreen_cfg.get("layout", "classic") == "band":
-        # A different look for the channel: caption high in a solid band, credit
-        # low, and the video's own title over the first shot for its first 1.6 s.
-        parts = [base,
-                 "drawtext=textfile='%s':fontfile='%s':fontsize=52:fontcolor=white:"
-                 "box=1:boxcolor=black@0.72:boxborderw=18:line_spacing=6:x=(w-text_w)/2:y=168:"
-                 "alpha='if(lt(t,0.3),t/0.3,1)'" % (cap, font),
-                 "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
-                 "box=1:boxcolor=black@0.72:boxborderw=14:line_spacing=6:x=44:y=h-330:"
-                 "alpha='if(lt(t,0.3),t/0.3,1)'" % (cred, font, cred_size)]
+        overlay.append(
+            "drawtext=textfile='%s':fontfile='%s':fontsize=52:fontcolor=white:"
+            "box=1:boxcolor=black@0.72:boxborderw=18:line_spacing=6:x=(w-text_w)/2:y=168:"
+            "alpha='if(lt(t,0.3),t/0.3,1)'" % (cap, font))
+        overlay.append(
+            "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
+            "box=1:boxcolor=black@0.72:boxborderw=14:line_spacing=6:x=44:y=h-330:"
+            "alpha='if(lt(t,0.3),t/0.3,1)'" % (cred, font, cred_size))
         if opening_title:
             title_file = Path(str(out_path) + ".title.txt")
-            words, lines, line = overlay_text(opening_title).split(), [], ""
-            for word in words:
-                if line and len(line) + 1 + len(word) > 18:
-                    lines.append(line)
-                    line = word
+            twords, tlines, tline = overlay_text(opening_title).split(), [], ""
+            for word in twords:
+                if tline and len(tline) + 1 + len(word) > 18:
+                    tlines.append(tline)
+                    tline = word
                 else:
-                    line = (line + " " + word).strip()
-            if line:
-                lines.append(line)
-            title_file.write_text("\n".join(lines[:4]), encoding="utf-8")
-            parts.append(
+                    tline = (tline + " " + word).strip()
+            if tline:
+                tlines.append(tline)
+            title_file.write_text("\n".join(tlines[:4]), encoding="utf-8")
+            overlay.append(
                 "drawtext=textfile='%s':fontfile='%s':fontsize=64:fontcolor=white:"
                 "box=1:boxcolor=black@0.78:boxborderw=26:line_spacing=10:"
                 "x=(w-text_w)/2:y=(h-text_h)/2:"
                 "alpha='if(lt(t,0.35),t/0.35,if(lt(t,1.35),1,if(lt(t,1.7),(1.7-t)/0.35,0)))'"
                 % (title_file, font))
-        vf = ",".join(parts)
     else:
-        vf = base + (
-            ",drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
+        overlay.append(
+            "drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
             "shadowx=2:shadowy=2:shadowcolor=black@0.5:x=(w-text_w)/2:y=h-%d-text_h:"
-            "alpha='if(lt(t,0.4),t/0.4,1)',"
+            "alpha='if(lt(t,0.4),t/0.4,1)'" % (cap, font, margin))
+        overlay.append(
             "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
             "box=1:boxcolor=black@0.6:boxborderw=12:line_spacing=6:x=40:y=118:"
-            "alpha='if(lt(t,0.4),t/0.4,1)'"
-        ) % (cap, font, margin, cred, font, cred_size)
-    if str(image).lower().endswith((".mp4", ".mov", ".m4v", ".webm")):
-        # A generated clip instead of a photograph. It is scaled and cropped to
-        # the frame like an image, then stretched to the shot's length with a
-        # gentle slowdown rather than a freeze, which on a wide landscape shot
-        # is invisible and keeps the camera moving to the last frame.
-        length = duration(image) or seconds
-        factor = max(length / seconds, 1.0)
-        vf_video = ("setpts=%.4f*PTS,scale=%d:%d:force_original_aspect_ratio=increase,"
-                    "crop=%d:%d,setsar=1," % (factor, w, h, w, h)) + vf.split(",", 1)[1] \
-            if "," in vf else vf
-        _run(["ffmpeg", "-y", "-i", str(image), "-t", "%.2f" % seconds, "-vf", vf_video, "-an",
-              "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-              "-pix_fmt", "yuv420p", "-r", str(fps), str(out_path)])
+            "alpha='if(lt(t,0.4),t/0.4,1)'" % (cred, font, cred_size))
+    chain = ",".join(overlay)
+    enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+           "-pix_fmt", "yuv420p", "-r", str(fps), "-an", str(out_path)]
+
+    if clip:
+        have = duration(clip) or 0.0
+        want = float(clip_seconds or have or seconds)
+        play = min(want, have, seconds) if have else min(want, seconds)
+        rest = seconds - play
+        clip_f = ("trim=0:%.3f,setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,"
+                  "crop=%d:%d,setsar=1,fps=%d" % (play, w, h, w, h, fps))
+        if rest <= 0.25:
+            # The clip fills the shot. Normal speed, never slowed to fit.
+            _run(["ffmpeg", "-y", "-i", str(clip), "-t", "%.2f" % seconds,
+                  "-vf", clip_f + "," + chain] + enc)
+            return out_path
+        still_f = (base + ",trim=0:%.3f,setpts=PTS-STARTPTS" % rest)
+        _run(["ffmpeg", "-y", "-i", str(clip), "-loop", "1", "-framerate", str(fps),
+              "-i", str(image), "-t", "%.2f" % seconds,
+              "-filter_complex",
+              "[0:v]%s[v0];[1:v]%s[v1];[v0][v1]concat=n=2:v=1:a=0[vc];[vc]%s[vout]"
+              % (clip_f, still_f, chain),
+              "-map", "[vout]"] + enc)
         return out_path
+
     _run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
-          "-t", "%.2f" % seconds, "-vf", vf, "-an",
-          "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-          "-pix_fmt", "yuv420p", "-r", str(fps), str(out_path)])
+          "-t", "%.2f" % seconds, "-vf", base + "," + chain] + enc)
     return out_path
 
 

@@ -173,7 +173,16 @@ def produce(cfg, topic, workdir, dry_run=False):
         data = json.loads(cache.read_text(encoding="utf-8"))
         log("reused the script from the interrupted run")
     else:
-        data = script.generate(cfg, topic, model=script_model)
+        fixed = topic.get("fixed_script")
+        if fixed and fixed.get("shots"):
+            # A frozen script: the model writes a different script every run, and
+            # a video that has to sit under three specific clips cannot move.
+            # The fact-check below still runs on every claim.
+            data = {"title": fixed.get("title") or topic.get("title_en") or "",
+                    "shots": [dict(sh) for sh in fixed["shots"]]}
+            log("using the frozen script (%d shots)" % len(data["shots"]))
+        else:
+            data = script.generate(cfg, topic, model=script_model)
         cache.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     words = sum(len((s.get("narration") or "").split()) for s in data["shots"])
     log("%d shots, %d words" % (len(data["shots"]), words))
@@ -209,6 +218,17 @@ def produce(cfg, topic, workdir, dry_run=False):
                 break
         if img is None:
             img = images.fetch(shot["image_query"], workdir / ("shot%02d.jpg" % i), subject=subject)
+        for clip in (topic.get("clips") or []):
+            want = (clip.get("match") or "").lower()
+            if want and want in (shot.get("narration") or "").lower():
+                path = Path(clip["file"])
+                if path.exists():
+                    shot["clip"] = {"path": str(path), "file": clip["file"]}
+                    shot["clip_seconds"] = float(clip.get("seconds") or 0.0)
+                    log("shot %d gets clip %s" % (i, clip["file"]))
+                else:
+                    log("clip %s is missing, shot %d stays a still" % (clip["file"], i))
+                break
         if not img:
             log("no image for %r, shot dropped" % shot["image_query"])
             continue
@@ -243,9 +263,12 @@ def produce(cfg, topic, workdir, dry_run=False):
         credit = images.credit_line(shot["image"], cfg["images"]["credit_format"] if "images" in cfg
                                     else "{artist} / Wikimedia Commons / {licence}")
         out = workdir / ("shot%02d.mp4" % i)
+        clip = shot.get("clip")
         render.shot_video(shot["image"]["path"], shot["seconds"] + 0.35, out,
                           shot.get("onscreen", ""), credit, cfg["format"], cfg.get("onscreen", {}),
-                          opening_title=data.get("title", "") if i == 1 else None)
+                          opening_title=data.get("title", "") if i == 1 else None,
+                          clip=Path(clip["path"]) if clip else None,
+                          clip_seconds=float(shot.get("clip_seconds") or 0.0))
         videos.append(out)
     silent = render.concat(videos, workdir / "video.mp4")
     narration = render.concat(wavs, workdir / "narration.wav")

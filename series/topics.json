@@ -167,6 +167,14 @@
           "file": "File:KhufuPyramidCasingStone-BritishMuseum-August19-08.jpg"
         },
         {
+          "match": "predates the custom of inscribing",
+          "file": "File:Great Pyramid of Giza.jpg"
+        },
+        {
+          "match": "2.3 million large blocks",
+          "file": "File:Pyramid of Cheops (14793427384).jpg"
+        },
+        {
           "match": "5.5 million tonnes",
           "file": "File:Pillar and floor slab of the pyramid temple of Khufu.jpg"
         },
@@ -175,8 +183,123 @@
           "file": "File:Cheops pyramid 02.jpg"
         },
         {
+          "match": "146.6 metres",
+          "file": "File:Giza Plateau (2427487689).jpg"
+        },
+        {
           "match": "king's chamber",
           "file": "File:Khufu Pyramid - King's Chamber.jpg"
+        }
+      ],
+      "fixed_script": {
+        "title": "How the Great Pyramid was built",
+        "shots": [
+          {
+            "narration": "At completion the Great Pyramid was cased entirely in white limestone. What you see today is the core underneath.",
+            "onscreen": "Cased in white limestone",
+            "image_query": "Great Pyramid casing stones limestone",
+            "claims": [
+              {
+                "statement": "At completion the Great Pyramid was cased entirely in white limestone.",
+                "quote": "At completion, the Great Pyramid was cased entirely in white limestone.",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              },
+              {
+                "statement": "What is seen today is the underlying core structure.",
+                "quote": "what is seen today is the underlying core structure",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          },
+          {
+            "narration": "The Great Pyramid predates the custom of inscribing pyramids with text by over two centuries.",
+            "onscreen": "Older than pyramid texts",
+            "image_query": "Great Pyramid of Giza",
+            "claims": [
+              {
+                "statement": "The Great Pyramid predates the custom of inscribing pyramids with text by over two centuries.",
+                "quote": "predates the custom of inscribing pyramids with text by over two centuries",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          },
+          {
+            "narration": "The Great Pyramid was built by quarrying an estimated 2.3 million large blocks, weighing 6 million tonnes in total.",
+            "onscreen": "2.3 million blocks",
+            "image_query": "Great Pyramid blocks Giza",
+            "claims": [
+              {
+                "statement": "The Great Pyramid was built by quarrying an estimated 2.3 million large blocks, weighing 6 million tonnes in total.",
+                "quote": "quarrying an estimated 2.3 million large blocks, weighing 6 million tonnes in total",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          },
+          {
+            "narration": "Approximately 5.5 million tonnes of limestone, 8,000 tonnes of granite, and 500,000 tonnes of mortar were used in the construction.",
+            "onscreen": "5.5 million tonnes",
+            "image_query": "granite blocks pyramid temple Khufu",
+            "claims": [
+              {
+                "statement": "Approximately 5.5 million tonnes of limestone, 8,000 tonnes of granite, and 500,000 tonnes of mortar were used in the construction.",
+                "quote": "Approximately 5.5 million tonnes of limestone, 8,000 tonnes of granite, and 500,000 tonnes of mortar were used in the construction.",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          },
+          {
+            "narration": "The mortar was chemically analyzed and contains organic inclusions, mostly charcoal, samples of which were radiocarbon dated to 2871 to 2604 BC.",
+            "onscreen": "Radiocarbon dated mortar",
+            "image_query": "Great Pyramid casing joints mortar",
+            "claims": [
+              {
+                "statement": "The mortar was chemically analyzed and contains organic inclusions, mostly charcoal, samples of which were radiocarbon dated to 2871-2604 BC.",
+                "quote": "organic inclusions, mostly charcoal, samples of which were radiocarbon dated to 2871-2604 BC",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          },
+          {
+            "narration": "Initially standing at 146.6 metres, the Great Pyramid was the world's tallest human-made structure for more than 3,700 years.",
+            "onscreen": "Tallest for 3,700 years",
+            "image_query": "Great Pyramid Giza plateau",
+            "claims": [
+              {
+                "statement": "Initially standing at 146.6 metres, the Great Pyramid was the world's tallest human-made structure for more than 3,700 years.",
+                "quote": "Initially standing at 146.6 metres (481 feet), the Great Pyramid was the world's tallest human-made structure for more than 3,700 years",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          },
+          {
+            "narration": "The largest blocks, weighing 25 to 80 tonnes, form the ceilings of the King's chamber and the relieving chambers above it.",
+            "onscreen": "80-tonne chamber ceilings",
+            "image_query": "King's Chamber Great Pyramid",
+            "claims": [
+              {
+                "statement": "The largest blocks, weighing 25 to 80 tonnes, form the ceilings of the King's chamber and the relieving chambers above it.",
+                "quote": "The largest, weighing 25 to 80 tonnes, form the ceilings of the King's chamber and the relieving chambers above it",
+                "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+              }
+            ]
+          }
+        ]
+      },
+      "clips": [
+        {
+          "match": "2.3 million large blocks",
+          "file": "assets/clips/t18/clip1.mp4",
+          "seconds": 0
+        },
+        {
+          "match": "5.5 million tonnes",
+          "file": "assets/clips/t18/clip2.mp4",
+          "seconds": 0
+        },
+        {
+          "match": "146.6 metres",
+          "file": "assets/clips/t18/clip3.mp4",
+          "seconds": 6.0
         }
       ]
     },

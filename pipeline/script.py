@@ -62,6 +62,7 @@ Hard rules:
 - Never open with a framing line about what records, texts, sources or historians show, never open with a summary of the topic, and never open with a date on its own.
 - The numbers from the opening sentence belong in shot 2, not in the first breath.
 - The title uses the name people actually type. Tutankhamun, not Tutankhaten: when a name has a common English spelling and an obscure one, the title takes the common one, because nobody searches the obscure one.
+- Never begin a spoken sentence with he, she, they or it unless that person or thing is named in the same sentence: a listener who joins mid-line has no idea who "he" is.
 - Never use a sentence that only defines the subject ("X is a ... from ...", "also known as ..."). Never use two sentences that make the same point as the opening or as each other.
 - Then build the rest around that opening: what it was made of, how it happened, what the person did next.
 - Every shot after the hook carries one concrete thing: what a person did, what an object was made of, what it cost, what it looked like, how long it took. Never a summary of a scholarly finding. Never "provides a view into", "reveals much about", "sheds light on".

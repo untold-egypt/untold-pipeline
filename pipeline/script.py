@@ -444,7 +444,7 @@ def generate(cfg, topic, model=None):
     data["shots"] = shots[: cfg.get("pipeline", {}).get("max_shots", 8)]
     data["title"] = common_names(data.get("title") or "")
     forced = topic.get("hook") or {}
-    if forced.get("spoken") and forced.get("sentences"):
+    if forced.get("spoken") and (forced.get("claims") or forced.get("sentences")):
         # A hook chosen by hand, for a topic where the automatic pick finds
         # nothing that works in the first two seconds. Every sentence it rests on
         # must be on the page verbatim, or it is ignored and the automatic pick

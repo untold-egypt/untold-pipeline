@@ -104,7 +104,11 @@ Does that quote, by itself, support the claim as written? Return JSON
 
 
 def _norm(s):
-    return re.sub(r"\s+", " ", (s or "")).strip()
+    # A space before a comma is an artefact of stripping wiki markup, not a
+    # difference in wording: "limestone , 8,000 tonnes" scored 0.80 against the
+    # real sentence and dropped the tonnage shot from a build on 12 December.
+    s = re.sub(r"\s+", " ", (s or "")).strip()
+    return re.sub(r"\s+([,.;:!?)\]])", r"\1", s)
 
 
 FOOTNOTE = re.compile(r"\[\s*(?:note\s*)?\d+\s*\]|\[\s*(?:citation needed|sic)\s*\]")
@@ -149,7 +153,7 @@ def quote_score(quote, text):
     q = _norm(quote).lower()
     if not q or not text:
         return 0.0
-    t = text.lower()
+    t = _norm(text).lower()
     if q in t:
         return 1.0
     qw = q.split()

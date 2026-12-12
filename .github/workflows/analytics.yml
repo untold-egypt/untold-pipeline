@@ -1,0 +1,33 @@
+name: channel-report
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "free text, recorded in the artifact name only"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q requests
+      - name: Pull every per-video number
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python tools/channel_report.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: channel-report
+          path: /tmp/untold-report/report.json
+          if-no-files-found: warn
+          retention-days: 14

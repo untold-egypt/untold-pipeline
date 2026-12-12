@@ -45,8 +45,11 @@ def _specific(cand, query):
     named = _named_words(query)
     if not named:
         return True
-    hay = " ".join([cand.get("title", ""), cand.get("description", "")]).lower()
-    return any(w in hay for w in named)
+    # The title is the object's own name. A description is prose that mentions
+    # whatever the uploader wrote, which is how a 19th-century map of Egypt passed
+    # as a picture for a line about the pyramid's height.
+    title = (cand.get("title", "") or "").lower()
+    return any(w in title for w in named)
 
 
 def _match_score(cand, query):

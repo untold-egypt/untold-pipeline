@@ -45,11 +45,13 @@ def _specific(cand, query):
     named = _named_words(query)
     if not named:
         return True
-    # The title is the object's own name. A description is prose that mentions
-    # whatever the uploader wrote, which is how a 19th-century map of Egypt passed
-    # as a picture for a line about the pyramid's height.
+    # The title is the object's own name, and one shared word is not enough:
+    # "mortar" alone matched a cannon in Quebec City, "wadi" alone matched a whale
+    # fossil. Two of the words the query actually names, or one when the query
+    # only names one, is what separates the object from a coincidence.
     title = (cand.get("title", "") or "").lower()
-    return any(w in title for w in named)
+    hits = sum(1 for w in named if w in title)
+    return hits >= min(2, len(named))
 
 
 def _match_score(cand, query):

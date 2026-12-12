@@ -19,6 +19,36 @@ STOP = {"the", "a", "an", "of", "in", "on", "and", "with", "from", "at", "for", 
         "or", "its", "his", "her", "that", "this"}
 
 
+# Words that say what kind of picture it is, not what it is a picture of. A query
+# made only of these cannot be checked any further.
+GENERIC = {"diary", "document", "documents", "papyrus", "manuscript", "fragment", "specimen",
+           "sample", "photo", "photograph", "view", "museum", "collection", "file", "page",
+           "image", "picture", "ancient", "egypt", "egyptian", "detail", "closeup", "close"}
+
+
+def _query_words(query):
+    words = [w.strip(",:;.?!'\"()[]-/") for w in (query or "").lower().split()]
+    return [w for w in words if len(w) > 2 and w not in STOP]
+
+
+def _named_words(query):
+    return [w for w in _query_words(query) if w not in GENERIC and len(w) > 3]
+
+
+def _specific(cand, query):
+    """Does the picture name the thing the query actually names?
+
+    "Diary of Merer papyrus" matched a 19th-century ship's logbook on Commons
+    because both are diaries. The word that identifies the thing has to be
+    there, or the shot is better off without a picture.
+    """
+    named = _named_words(query)
+    if not named:
+        return True
+    hay = " ".join([cand.get("title", ""), cand.get("description", "")]).lower()
+    return any(w in hay for w in named)
+
+
 def _match_score(cand, query):
     """How many of the query's own words the picture actually names.
 
@@ -93,6 +123,13 @@ def fetch(query, dest, prefer_portrait=True, timeout=90):
     if not cands:
         return None
     # Best match on the words the picture names, then portrait, then search order.
+    if _named_words(used):
+        # The query names something specific, so a picture that does not name it
+        # is the wrong picture. No match means no image, and the shot goes.
+        named = [c for c in cands if _specific(c, used)]
+        if not named:
+            return None
+        cands = named
     scores = [(_match_score(c, used), c) for c in cands]
     best = max(s for s, _ in scores)
     if best == 0:

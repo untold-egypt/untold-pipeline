@@ -165,6 +165,13 @@ def produce(cfg, topic, workdir, dry_run=False):
     tts_model = pipe.get("tts_model", "gemini-2.5-flash-preview-tts")
     script_model = pipe.get("script_model", "gemini-3.5-flash-lite")
 
+    if topic.get("clips") and not (topic.get("fixed_script") or {}).get("shots"):
+        # Footage is made for one exact set of words. If a rebuild were allowed to
+        # write a new script, the clips would end up under narration they were not
+        # made for, and nothing downstream would notice.
+        raise RuntimeError("topic %s has clips but no frozen script; freeze the script "
+                           "before building with clips" % (topic.get("id") or "?"))
+
     log("script: %s" % (topic.get("title_en") or topic.get("title")))
     cache = workdir / "script.json"
     if cache.exists():

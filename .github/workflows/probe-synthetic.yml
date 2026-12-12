@@ -1,0 +1,45 @@
+name: probe-synthetic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install requests
+        run: pip install -q requests
+      - name: Ask the upload endpoint whether status.containsSyntheticMedia is a field it accepts
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          t = requests.post("https://oauth2.googleapis.com/token", data={
+              "client_id": os.environ["YT_CLIENT_ID"],
+              "client_secret": os.environ["YT_CLIENT_SECRET"],
+              "refresh_token": os.environ["YT_REFRESH_TOKEN"],
+              "grant_type": "refresh_token"}, timeout=40).json()
+          tok = t.get("access_token")
+          print("token scope:", t.get("scope"))
+          # A request that cannot create a video: no title. Whatever else the
+          # endpoint says, an unknown field name would be named in the error.
+          body = {"snippet": {"title": ""},
+                  "status": {"privacyStatus": "public",
+                             "selfDeclaredMadeForKids": False,
+                             "containsSyntheticMedia": True}}
+          r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos",
+                            params={"uploadType": "resumable", "part": "snippet,status"},
+                            headers={"Authorization": "Bearer " + tok,
+                                     "Content-Type": "application/json; charset=UTF-8"},
+                            data=json.dumps(body), timeout=60)
+          print("http", r.status_code)
+          print(r.text[:1200])
+          print("names_containsSyntheticMedia_as_unknown:",
+                "containsSyntheticMedia" in r.text and "nknown name" in r.text)
+          PY

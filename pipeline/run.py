@@ -127,6 +127,36 @@ def tags_for(cfg, topic, data):
     return tags[:15]
 
 
+ORPHAN = ("he", "she", "they", "it", "his", "her", "their", "its", "him", "them",
+          "the former", "the latter", "this man", "this woman")
+
+
+def _drop_orphan_sentences(data):
+    """Remove a spoken sentence that opens with a pronoun nobody introduced.
+
+    "He estimated the number of workers at 360,000" is unlistenable: the listener
+    never heard who he is. The prompt asks the model not to write it, and this is
+    the belt to that braces, because it reached a build on 12 December anyway.
+    """
+    import re as _re
+    for shot in data.get("shots") or []:
+        text = (shot.get("narration") or "").strip()
+        if not text:
+            continue
+        parts = _re.split(r"(?<=[.!?])\s+", text)
+        keep = [p for p in parts
+                if not _re.match(r"(?i)^(%s)\b" % "|".join(ORPHAN), p.strip())]
+        if len(keep) != len(parts):
+            log("dropped %d sentence(s) that opened with an orphan pronoun"
+                % (len(parts) - len(keep)))
+        if keep:
+            shot["narration"] = " ".join(keep)
+        else:
+            shot["narration"] = ""
+    data["shots"] = [s for s in data.get("shots") or [] if (s.get("narration") or "").strip()]
+    return data
+
+
 def produce(cfg, topic, workdir, dry_run=False):
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
@@ -151,6 +181,8 @@ def produce(cfg, topic, workdir, dry_run=False):
         raise RuntimeError("the model returned no shots")
     if words > pipe.get("max_narration_words", 150) * 1.25:
         raise RuntimeError("script too long: %d words" % words)
+
+    _drop_orphan_sentences(data)
 
     log("fact-check")
     data, report = script.factcheck(cfg, data, model=script_model)

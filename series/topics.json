@@ -212,13 +212,13 @@
             ]
           },
           {
-            "narration": "The Great Pyramid predates the custom of inscribing pyramids with text by over two centuries.",
+            "narration": "Constructed around 2600 BC, the Great Pyramid predates the custom of inscribing pyramids with text by over 200 years.",
             "onscreen": "Older than pyramid texts",
             "image_query": "Great Pyramid of Giza",
             "claims": [
               {
-                "statement": "The Great Pyramid predates the custom of inscribing pyramids with text by over two centuries.",
-                "quote": "predates the custom of inscribing pyramids with text by over two centuries",
+                "statement": "Constructed around 2600 BC, the Great Pyramid predates the custom of inscribing pyramids with text by over 200 years.",
+                "quote": "predates the custom of inscribing pyramids with text by over 200 years",
                 "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
               }
             ]
@@ -254,7 +254,7 @@
             "claims": [
               {
                 "statement": "The mortar was chemically analyzed and contains organic inclusions, mostly charcoal, samples of which were radiocarbon dated to 2871-2604 BC.",
-                "quote": "organic inclusions, mostly charcoal, samples of which were radiocarbon dated to 2871-2604 BC",
+                "quote": "The mortar was chemically analyzed and contains organic inclusions (mostly charcoal), samples of which were radiocarbon dated to 2871-2604 BC.",
                 "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
               }
             ]
@@ -278,7 +278,7 @@
             "claims": [
               {
                 "statement": "The largest blocks, weighing 25 to 80 tonnes, form the ceilings of the King's chamber and the relieving chambers above it.",
-                "quote": "The largest, weighing 25 to 80 tonnes, form the ceilings of the King's chamber and the relieving chambers above it",
+                "quote": "The largest, weighing 25 to 80 tonnes, form the ceilings of the \"King's chamber\" and the \"relieving chambers\" above it",
                 "source_url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
               }
             ]

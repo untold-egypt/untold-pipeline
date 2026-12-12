@@ -130,6 +130,20 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, ope
             "box=1:boxcolor=black@0.6:boxborderw=12:line_spacing=6:x=40:y=118:"
             "alpha='if(lt(t,0.4),t/0.4,1)'"
         ) % (cap, font, margin, cred, font, cred_size)
+    if str(image).lower().endswith((".mp4", ".mov", ".m4v", ".webm")):
+        # A generated clip instead of a photograph. It is scaled and cropped to
+        # the frame like an image, then stretched to the shot's length with a
+        # gentle slowdown rather than a freeze, which on a wide landscape shot
+        # is invisible and keeps the camera moving to the last frame.
+        length = duration(image) or seconds
+        factor = max(length / seconds, 1.0)
+        vf_video = ("setpts=%.4f*PTS,scale=%d:%d:force_original_aspect_ratio=increase,"
+                    "crop=%d:%d,setsar=1," % (factor, w, h, w, h)) + vf.split(",", 1)[1] \
+            if "," in vf else vf
+        _run(["ffmpeg", "-y", "-i", str(image), "-t", "%.2f" % seconds, "-vf", vf_video, "-an",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+              "-pix_fmt", "yuv420p", "-r", str(fps), str(out_path)])
+        return out_path
     _run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
           "-t", "%.2f" % seconds, "-vf", vf, "-an",
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",

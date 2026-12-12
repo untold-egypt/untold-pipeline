@@ -145,7 +145,16 @@
       "angle": "The blocks, the numbers, and what the construction records say",
       "anchor": "Great Pyramid of Giza, 2.3 million blocks",
       "status": "queued",
-      "used": false
+      "used": false,
+      "hook": {
+        "spoken": "At completion the Great Pyramid was cased entirely in white limestone. What you see today is the core underneath.",
+        "sentences": [
+          "At completion, the Great Pyramid was cased entirely in white limestone.",
+          "Over time, most of the smooth white limestone casing was removed, which lowered the pyramid's height to the current 138.5 metres (454.4 ft); what is seen today is the underlying core structure."
+        ],
+        "onscreen": "Cased in white limestone",
+        "image_query": "Great Pyramid casing stones limestone"
+      }
     },
     {
       "id": "T19",

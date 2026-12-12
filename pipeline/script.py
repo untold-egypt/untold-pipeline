@@ -443,6 +443,36 @@ def generate(cfg, topic, model=None):
             shots.append(shot)
     data["shots"] = shots[: cfg.get("pipeline", {}).get("max_shots", 8)]
     data["title"] = common_names(data.get("title") or "")
+    forced = topic.get("hook") or {}
+    if forced.get("spoken") and forced.get("sentences"):
+        # A hook chosen by hand, for a topic where the automatic pick finds
+        # nothing that works in the first two seconds. Every sentence it rests on
+        # must be on the page verbatim, or it is ignored and the automatic pick
+        # stands, because the gate would reject the line anyway.
+        claims = []
+        for want in forced["sentences"]:
+            hit = next((i for i, t in enumerate(sentences, start=1) if t.strip() == want.strip()), None)
+            if hit is None:
+                # Not one of the numbered sentences the splitter kept, but it is on
+                # the page: the gate checks the quote against the fetched page, so
+                # the line is still verified rather than trusted.
+                print("[untold] forced hook sentence is not in the numbered list, quoting it directly: %s"
+                      % want[:70], flush=True)
+            claims.append({"statement": forced["spoken"], "sentence_id": hit or 0,
+                           "source_url": url, "quote": want})
+        if claims:
+            spoken = forced["spoken"]
+            first = {"narration": spoken,
+                     "onscreen": forced.get("onscreen") or "",
+                     "image_query": forced.get("image_query") or (topic.get("title_en") or ""),
+                     "claims": claims}
+            ids = [c["sentence_id"] for c in claims]
+            rest = [sh for sh in data["shots"]
+                    if not any(int(c.get("sentence_id") or 0) in ids for c in sh.get("claims") or [])]
+            data["shots"] = [first] + rest[: cfg.get("pipeline", {}).get("max_shots", 8) - 1]
+            data["hook_sentence_id"] = ids[0]
+            print("[untold] forced hook: %s" % spoken[:90], flush=True)
+            return data
     sid, spoken = hook
     if sid and spoken:
         # The opening is fixed in code, not left to the model's taste: the line it

@@ -50,7 +50,7 @@ def wrap_lines(text, width, max_lines=3):
 
 
 def _draw_lines(prefix, lines, font, size, x_expr, y_first, line_height, colour="0xD8D8D8",
-                box_alpha=0.72, alpha="if(lt(t,0.3),t/0.3,1)"):
+                box_alpha=0.72, alpha="if(lt(t,0.3),t/0.3,1)", enable=None):
     """One drawtext per line, stacked downward from y_first."""
     parts = []
     for i, line in enumerate(lines):
@@ -58,9 +58,10 @@ def _draw_lines(prefix, lines, font, size, x_expr, y_first, line_height, colour=
         f.write_text(line, encoding="utf-8")
         parts.append(
             "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=%s:"
-            "box=1:boxcolor=black@%s:boxborderw=14:line_spacing=6:x=%s:y=%s:alpha='%s'"
+            "box=1:boxcolor=black@%s:boxborderw=14:line_spacing=6:x=%s:y=%s:alpha='%s'%s"
             % (f, font, size, colour, box_alpha, x_expr,
-               ("%d+%d*%d" % (y_first, i, line_height)) if i else str(y_first), alpha))
+               ("%d+%d*%d" % (y_first, i, line_height)) if i else str(y_first), alpha,
+               (":enable='%s'" % enable) if enable else ""))
     return parts
 
 
@@ -125,19 +126,30 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
     lines = wrap_lines(credit, 46, 3) or ["Wikimedia Commons"]
     cred.write_text(" ".join(lines), encoding="utf-8")
     cred_size = 25 if max((len(x) for x in lines), default=0) <= 50 else 21
+    clip_lines = wrap_lines(onscreen_cfg.get("clip_credit", "AI-generated footage (Google Flow)"),
+                            46, 2)
+    clip_credit_size = 25 if max((len(x) for x in clip_lines), default=0) <= 50 else 21
     margin = 430
     base = (
         "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
         "zoompan=z='min(1+0.0009*on,1.10)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=%dx%d:fps=%d"
     ) % (w, h, w, h, w, h, fps)
-    overlay = []
+    overlay = []          # caption, and the title card on shot 1
+    credit_parts = None   # callable: build the credit drawtexts for a time window
     if onscreen_cfg.get("layout", "classic") == "band":
         overlay.append(
             "drawtext=textfile='%s':fontfile='%s':fontsize=52:fontcolor=white:"
             "box=1:boxcolor=black@0.72:boxborderw=18:line_spacing=6:x=(w-text_w)/2:y=168:"
             "alpha='if(lt(t,0.3),t/0.3,1)'" % (cap, font))
-        overlay += _draw_lines(str(out_path) + ".cred", lines, font, cred_size,
-                               "44", 1590, 34)
+
+        def credit_parts(enable=None):
+            return _draw_lines(str(out_path) + ".cred", lines, font, cred_size,
+                               "44", 1590, 34, enable=enable)
+
+        def clip_credit_parts(enable=None):
+            return _draw_lines(str(out_path) + ".clipcred", clip_lines, font, clip_credit_size,
+                               "44", 1590, 34, enable=enable)
+
         if opening_title:
             tlines = wrap_lines(opening_title, 18, 4)
             top = int(h / 2 - len(tlines) * 40)
@@ -149,9 +161,17 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
             "drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
             "shadowx=2:shadowy=2:shadowcolor=black@0.5:x=(w-text_w)/2:y=h-%d-text_h:"
             "alpha='if(lt(t,0.4),t/0.4,1)'" % (cap, font, margin))
-        overlay += _draw_lines(str(out_path) + ".cred", lines, font, cred_size,
-                               "40", 118, 34, box_alpha=0.6, alpha="if(lt(t,0.4),t/0.4,1)")
-    chain = ",".join(overlay)
+
+        def credit_parts(enable=None):
+            return _draw_lines(str(out_path) + ".cred", lines, font, cred_size,
+                               "40", 118, 34, box_alpha=0.6, alpha="if(lt(t,0.4),t/0.4,1)",
+                               enable=enable)
+
+        def clip_credit_parts(enable=None):
+            return _draw_lines(str(out_path) + ".clipcred", clip_lines, font, clip_credit_size,
+                               "40", 118, 34, box_alpha=0.6, alpha="if(lt(t,0.4),t/0.4,1)",
+                               enable=enable)
+
     enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
            "-pix_fmt", "yuv420p", "-r", str(fps), "-an", str(out_path)]
 
@@ -166,11 +186,15 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
         # made a Bronze Age quarry read as a working quarry today.
         clip_f = ("trim=%.3f:%.3f,setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,"
                   "crop=%d:%d,setsar=1,fps=%d" % (begin, begin + play, w, h, w, h, fps))
+        # Generated footage is not a Wikimedia photograph. Its own credit runs
+        # while it is on screen, and the photograph's credit takes over at the cut.
         if rest <= 0.25:
-            # The clip fills the shot. Normal speed, never slowed to fit.
+            chain = ",".join(overlay + clip_credit_parts())
             _run(["ffmpeg", "-y", "-i", str(clip), "-t", "%.2f" % seconds,
                   "-vf", clip_f + "," + chain] + enc)
             return out_path
+        chain = ",".join(overlay + clip_credit_parts("lt(t,%.3f)" % play)
+                         + credit_parts("gte(t,%.3f)" % play))
         still_f = (base + ",trim=0:%.3f,setpts=PTS-STARTPTS" % rest)
         _run(["ffmpeg", "-y", "-i", str(clip), "-loop", "1", "-framerate", str(fps),
               "-i", str(image), "-t", "%.2f" % seconds,
@@ -180,6 +204,7 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
               "-map", "[vout]"] + enc)
         return out_path
 
+    chain = ",".join(overlay + credit_parts())
     _run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
           "-t", "%.2f" % seconds, "-vf", base + "," + chain] + enc)
     return out_path

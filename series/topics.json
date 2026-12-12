@@ -160,7 +160,25 @@
         ],
         "onscreen": "Cased in white limestone",
         "image_query": "Great Pyramid casing stones limestone"
-      }
+      },
+      "pinned_images": [
+        {
+          "match": "cased entirely in white limestone",
+          "file": "File:KhufuPyramidCasingStone-BritishMuseum-August19-08.jpg"
+        },
+        {
+          "match": "5.5 million tonnes",
+          "file": "File:Pillar and floor slab of the pyramid temple of Khufu.jpg"
+        },
+        {
+          "match": "mortar",
+          "file": "File:Cheops pyramid 02.jpg"
+        },
+        {
+          "match": "king's chamber",
+          "file": "File:Khufu Pyramid - King's Chamber.jpg"
+        }
+      ]
     },
     {
       "id": "T19",

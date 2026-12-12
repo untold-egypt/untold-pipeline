@@ -6,7 +6,8 @@ import requests
 
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {"User-Agent": "UntoldEgyptPipeline/1.0 (personal history channel; omer1442009i@gmail.com)"}
-OK_LICENCE_HINTS = ("public domain", "cc0", "cc by", "cc-by", "pd-", "pd ")
+OK_LICENCE_HINTS = ("public domain", "cc0", "cc by", "cc-by", "pd-", "pd ",
+                     "copyrighted free use")
 
 
 def _strip_html(s):
@@ -196,3 +197,50 @@ def maker(img):
 def credit_line(img, template="{artist} / Wikimedia Commons / {licence}"):
     return template.format(artist=maker(img) or "Wikimedia Commons",
                            licence=img.get("licence", ""))
+
+def fetch_exact(title, dest, timeout=90):
+    """Download one named Commons file by its exact page title.
+
+    The picker matches query words against titles, which is right for a search
+    and wrong for a picture already chosen by hand: "mortar" once landed on a
+    cannon in Quebec City. A pinned file skips the search entirely, but its
+    licence still has to be one this channel may use.
+    """
+    r = requests.get(API, params={"action": "query", "format": "json", "prop": "imageinfo",
+                                  "iiprop": "url|size|extmetadata", "iiurlwidth": 1400,
+                                  "titles": title},
+                     headers=UA, timeout=timeout)
+    r.raise_for_status()
+    pages = (r.json().get("query") or {}).get("pages") or {}
+    for page in pages.values():
+        info = (page.get("imageinfo") or [{}])[0]
+        if not info:
+            continue
+        meta = info.get("extmetadata") or {}
+
+        def field(name):
+            return _strip_html((meta.get(name) or {}).get("value", ""))
+
+        licence = field("LicenseShortName")
+        if not any(h in licence.lower() for h in OK_LICENCE_HINTS):
+            return None
+        url = info.get("thumburl") or info.get("url")
+        if not url:
+            return None
+        cand = {
+            "title": page.get("title", ""),
+            "url": url,
+            "page": "https://commons.wikimedia.org/wiki/" + page.get("title", "").replace(" ", "_"),
+            "licence": licence,
+            "artist": field("Artist") or "",
+            "credit_field": field("Credit") or field("Attribution") or "",
+            "description": field("ImageDescription")[:300],
+            "width": info.get("width"),
+            "height": info.get("height"),
+        }
+        got = requests.get(url, headers=UA, timeout=timeout)
+        got.raise_for_status()
+        dest.write_bytes(got.content)
+        cand["path"] = str(dest)
+        return cand
+    return None

@@ -23,6 +23,11 @@ on:
         type: choice
         options: ["yes", "no"]
         default: "yes"
+      synthetic:
+        description: "publish only: yes = the video has realistic AI-generated scenes and needs YouTube's altered-content disclosure"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
       topic:
         description: "Optional topic text, or 'Title | Wikipedia article'; only used with mode=produce"
         required: false
@@ -117,6 +122,7 @@ jobs:
       - name: Put it on the channel
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
         env:
+          SYNTHETIC: ${{ inputs.synthetic }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
@@ -137,6 +143,7 @@ jobs:
             /tmp/untold/description.txt
             /tmp/untold/title.txt
             /tmp/untold/topic_id.txt
+            /tmp/untold/synthetic.txt
             /tmp/untold/narration.wav
           if-no-files-found: ignore
           retention-days: 14

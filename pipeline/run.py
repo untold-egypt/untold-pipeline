@@ -316,6 +316,11 @@ def produce(cfg, topic, workdir, dry_run=False):
     (workdir / "sources.md").write_text("\n".join(audit), encoding="utf-8")
     (workdir / "title.txt").write_text(data.get("title", ""), encoding="utf-8")
     (workdir / "topic_id.txt").write_text(topic.get("id") or "", encoding="utf-8")
+    # A video built on generated footage has to carry YouTube's altered or
+    # synthetic content disclosure on the upload. The marker travels with the
+    # artifact so the publish run knows without being told again.
+    used_clips = [s for s in shots if s.get("clip")]
+    (workdir / "synthetic.txt").write_text("yes" if used_clips else "no", encoding="utf-8")
     (workdir / "description.txt").write_text(description, encoding="utf-8")
     (workdir / "script_en.txt").write_text(
         "\n\n".join(s.get("narration", "") for s in shots), encoding="utf-8")
@@ -335,11 +340,12 @@ def produce(cfg, topic, workdir, dry_run=False):
 
     result.update(upload_final(cfg, final, data["title"], description,
                                tags=tags_for(cfg, topic, data),
-                               topic_id=topic.get("id")))
+                               topic_id=topic.get("id"),
+                               synthetic=bool(used_clips)))
     return result
 
 
-def upload_final(cfg, final, title, description, tags=None, topic_id=None):
+def upload_final(cfg, final, title, description, tags=None, topic_id=None, synthetic=False):
     """Put a finished video on the channel and prove it is public from outside."""
     log("upload")
     creds = {"client_id": config.env("YT_CLIENT_ID"),
@@ -347,7 +353,8 @@ def upload_final(cfg, final, title, description, tags=None, topic_id=None):
              "refresh_token": config.env("YT_REFRESH_TOKEN")}
     tags = tags or cfg.get("upload", {}).get("tags") or ["ancient egypt", "history", "shorts"]
     res = youtube.upload(final, title, description, tags, CATEGORY_EDUCATION,
-                         cfg["upload"].get("visibility", "public"), creds)
+                         cfg["upload"].get("visibility", "public"), creds,
+                         synthetic=synthetic)
     vid = res["id"]
     log("uploaded %s" % vid)
     # Both written before the checks that can fail. A run that dies while
@@ -358,12 +365,33 @@ def upload_final(cfg, final, title, description, tags=None, topic_id=None):
         pend["video_id"] = vid
         pend["topic_id"] = topic_id or pend.get("topic_id") or ""
         _save_pending(pend)
+    # The altered or synthetic content disclosure belongs to the upload, not to
+    # the picture drawn in the frame. YouTube echoes it in the write response and
+    # does not return it from videos.list, so that echo is the proof it is on
+    # this exact video. If it is missing, put it on the video directly; if it
+    # still will not stick, take the video private rather than leave a realistic
+    # generated scene on the channel undeclared.
+    disclosed = False
+    if synthetic:
+        echo = res.get("status") or {}
+        if echo.get("containsSyntheticMedia") is not True:
+            log("the insert response did not echo the disclosure; setting it on %s directly" % vid)
+            echo = youtube.set_status(vid, echo, creds, containsSyntheticMedia=True)
+        if echo.get("containsSyntheticMedia") is not True:
+            log("the disclosure will not stick; taking %s back to private" % vid)
+            youtube.set_status(vid, echo, creds, privacyStatus="private")
+            raise RuntimeError("uploaded %s without the synthetic-media disclosure, so it was set "
+                               "back to private and is not public" % vid)
+        disclosed = True
+        log("synthetic-media disclosure on %s: containsSyntheticMedia=true" % vid)
+    else:
+        log("no generated footage in this cut: no synthetic-media disclosure")
     api_public, st = youtube.wait_public(vid, config.env("YOUTUBE_API_KEY", required=False))
     ok, info = youtube.outside_check(vid, title)
     if not ok:
         raise RuntimeError("uploaded %s but the outside check failed (%s)" % (vid, info))
     return {"video_id": vid, "api_public": api_public, "outside_ok": ok,
-            "outside": info, "status": st}
+            "outside": info, "status": st, "synthetic_disclosure": disclosed}
 
 
 def main(argv=None):
@@ -391,10 +419,23 @@ def main(argv=None):
         # here or the next run would make the same video again.
         tid = (d / "topic_id.txt")
         tid = tid.read_text(encoding="utf-8").strip() if tid.exists() else ""
+        # The marker the build wrote, or an explicit answer for a video built
+        # before the marker existed. Guessing "no" here would publish generated
+        # footage without the disclosure, so an unset answer is logged loudly.
+        syn = (d / "synthetic.txt")
+        syn = syn.read_text(encoding="utf-8").strip().lower() if syn.exists() else ""
+        if not syn:
+            syn = (os.environ.get("SYNTHETIC") or "").strip().lower()
+        synthetic = syn in ("yes", "true", "1")
+        if not syn:
+            log("WARNING: no synthetic.txt in the artifact and SYNTHETIC is unset; "
+                "publishing without the altered-content disclosure")
+        else:
+            log("altered-content disclosure: %s" % ("yes" if synthetic else "no"))
         res = upload_final(cfg, d / "final.mp4",
                            (d / "title.txt").read_text(encoding="utf-8").strip(),
                            (d / "description.txt").read_text(encoding="utf-8"),
-                           topic_id=tid)
+                           topic_id=tid, synthetic=synthetic)
         mark_published(tid, res["video_id"])
         log("live at https://www.youtube.com/watch?v=%s" % res["video_id"])
         return 0

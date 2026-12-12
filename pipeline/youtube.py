@@ -19,13 +19,26 @@ def access_token(client_id, client_secret, refresh_token):
     return data["access_token"]
 
 
-def upload(path, title, description, tags, category_id, privacy, creds, timeout=900):
+# Only these status fields can be written back; madeForKids and the failure and
+# rejection reasons are read-only.
+WRITABLE_STATUS = ("privacyStatus", "license", "embeddable", "publicStatsViewable",
+                   "selfDeclaredMadeForKids", "containsSyntheticMedia", "publishAt")
+
+
+def upload(path, title, description, tags, category_id, privacy, creds, synthetic=False,
+           timeout=900):
     token = access_token(creds["client_id"], creds["client_secret"], creds["refresh_token"])
     size = path.stat().st_size
+    status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
+    if synthetic:
+        # YouTube requires the altered or synthetic content disclosure on the
+        # upload itself when the video has realistic generated scenes. A credit
+        # drawn inside the frame is not that disclosure.
+        status["containsSyntheticMedia"] = True
     body = {
         "snippet": {"title": title[:100], "description": description,
                     "tags": tags, "categoryId": category_id},
-        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
+        "status": status,
     }
     r = requests.post(UPLOAD_URL, params={"uploadType": "resumable", "part": "snippet,status"},
                       headers={"Authorization": "Bearer " + token,
@@ -43,6 +56,25 @@ def upload(path, title, description, tags, category_id, privacy, creds, timeout=
     if put.status_code not in (200, 201):
         raise RuntimeError("upload failed: %s %s" % (put.status_code, put.text[:400]))
     return put.json()
+
+
+def set_status(video_id, status, creds, **overrides):
+    """Rewrite a video's status from what YouTube already has, plus overrides.
+
+    Every writable field is carried over, so a repair cannot quietly change the
+    privacy of a live video. Returns the status YouTube echoes back.
+    """
+    token = access_token(creds["client_id"], creds["client_secret"], creds["refresh_token"])
+    body = {k: status[k] for k in WRITABLE_STATUS if k in status}
+    body.update(overrides)
+    r = requests.put(API_URL, params={"part": "status"},
+                     headers={"Authorization": "Bearer " + token,
+                              "Content-Type": "application/json; charset=UTF-8"},
+                     data=json.dumps({"id": video_id, "status": body}), timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError("status update failed for %s: %s %s"
+                           % (video_id, r.status_code, r.text[:400]))
+    return r.json().get("status") or {}
 
 
 def wait_public(video_id, api_key, tries=20, delay=15):

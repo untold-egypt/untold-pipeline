@@ -162,8 +162,11 @@ def produce(cfg, topic, workdir, dry_run=False):
 
     log("images")
     shots = []
+    subject = [w.strip(",:;.?!'\"()").lower()
+               for w in (topic.get("title_en") or "").split()
+               if len(w) > 3 and w.lower() not in STOP]
     for i, shot in enumerate(data["shots"], start=1):
-        img = images.fetch(shot["image_query"], workdir / ("shot%02d.jpg" % i))
+        img = images.fetch(shot["image_query"], workdir / ("shot%02d.jpg" % i), subject=subject)
         if not img:
             log("no image for %r, shot dropped" % shot["image_query"])
             continue

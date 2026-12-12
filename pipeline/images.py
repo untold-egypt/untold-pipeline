@@ -110,7 +110,7 @@ def search(query, limit=12, width=1600, timeout=40):
     return out
 
 
-def fetch(query, dest, prefer_portrait=True, timeout=90):
+def fetch(query, dest, prefer_portrait=True, timeout=90, subject=None):
     """Try the query, then progressively shorter versions of it, so one stray word cannot lose the shot."""
     words = query.split()
     tries = [query]
@@ -128,21 +128,28 @@ def fetch(query, dest, prefer_portrait=True, timeout=90):
     if not cands:
         return None
     # Best match on the words the picture names, then portrait, then search order.
-    if _named_words(used):
-        # The query names something specific, so a picture that does not name it
-        # is the wrong picture. No match means no image, and the shot goes.
-        named = [c for c in cands if _specific(c, used)]
-        if not named:
-            return None
-        cands = named
-    scores = [(_match_score(c, used), c) for c in cands]
-    best = max(s for s, _ in scores)
-    if best == 0:
-        # Nothing on the first page names anything that was asked for.
+    named = _named_words(used)
+    subj = [w.lower() for w in (subject or []) if w]
+
+    def on_subject(cand):
+        title = (cand.get("title", "") or "").lower()
+        return any(w in title for w in subj)
+
+    def hits(cand):
+        title = (cand.get("title", "") or "").lower()
+        return sum(1 for w in named if w in title)
+
+    # Two of the words the shot asks for, in the file's own title, or one when the
+    # query only names one thing. One shared word is not enough: "mortar" alone
+    # found a cannon in Quebec City, "wadi" alone a whale fossil, "diary" alone a
+    # 19th-century ship's log standing in for the Diary of Merer.
+    kept = [c for c in cands if hits(c) >= min(2, len(named) or 2)]
+    if not kept:
         return None
-    top = [c for s, c in scores if s == best]
+    kept.sort(key=lambda c: (0 if on_subject(c) else 1, -hits(c)))
     if prefer_portrait:
-        top.sort(key=lambda c: 0 if (c["height"] or 0) >= (c["width"] or 0) else 1)
+        kept.sort(key=lambda c: 0 if (c["height"] or 0) >= (c["width"] or 0) else 1)
+    top = kept
     pick = top[0]
     # Wikimedia throttles bursts, so back off instead of failing the whole run.
     last = None

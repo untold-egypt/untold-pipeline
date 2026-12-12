@@ -199,7 +199,8 @@ def produce(cfg, topic, workdir, dry_run=False):
                                     else "{artist} / Wikimedia Commons / {licence}")
         out = workdir / ("shot%02d.mp4" % i)
         render.shot_video(shot["image"]["path"], shot["seconds"] + 0.35, out,
-                          shot.get("onscreen", ""), credit, cfg["format"], cfg.get("onscreen", {}))
+                          shot.get("onscreen", ""), credit, cfg["format"], cfg.get("onscreen", {}),
+                          opening_title=data.get("title", "") if i == 1 else None)
         videos.append(out)
     silent = render.concat(videos, workdir / "video.mp4")
     narration = render.concat(wavs, workdir / "narration.wav")

@@ -41,6 +41,8 @@
     }
   },
   "onscreen": {
+    "layout": "band",
+    "layout_note": "band = caption high in a solid band, credit low, title card over the first shot. Set 12 Dec so the eleventh upload does not read as a near-duplicate of the first ten.",
     "caption_style": "DejaVu Sans 58, white, black outline 3.6, shadow 1.8, bottom centre, MarginV 430, PlayRes 1080x1920",
     "credit_style": "DejaVu Sans 25, light grey on a dark box (BorderStyle 3, Outline 10, BackColour &H99303030), top left, MarginV 118, one line per source",
     "credit_rule": "name the photographer or maker AND the licence; never the licence alone",

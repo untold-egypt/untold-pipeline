@@ -47,7 +47,7 @@ def silence(path, seconds=0.3, rate=24000):
     return path
 
 
-def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg):
+def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg, opening_title=None):
     fps = fmt.get("fps", 24)
     w, h = fmt.get("width", 1080), fmt.get("height", 1920)
     font = onscreen_cfg.get("font", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
@@ -69,16 +69,48 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg):
     cred.write_text(credit_text, encoding="utf-8")
     cred_size = 25 if max((len(x) for x in lines[:3]), default=0) <= 50 else 21
     margin = 430
-    vf = (
+    base = (
         "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
-        "zoompan=z='min(1+0.0009*on,1.10)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=%dx%d:fps=%d,"
-        "drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
-        "shadowx=2:shadowy=2:shadowcolor=black@0.5:x=(w-text_w)/2:y=h-%d-text_h:"
-        "alpha='if(lt(t,0.4),t/0.4,1)',"
-        "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
-        "box=1:boxcolor=black@0.6:boxborderw=12:line_spacing=6:x=40:y=118:"
-        "alpha='if(lt(t,0.4),t/0.4,1)'"
-    ) % (w, h, w, h, w, h, fps, cap, font, margin, cred, font, cred_size)
+        "zoompan=z='min(1+0.0009*on,1.10)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=%dx%d:fps=%d"
+    ) % (w, h, w, h, w, h, fps)
+    if onscreen_cfg.get("layout", "classic") == "band":
+        # A different look for the channel: caption high in a solid band, credit
+        # low, and the video's own title over the first shot for its first 1.6 s.
+        parts = [base,
+                 "drawtext=textfile='%s':fontfile='%s':fontsize=52:fontcolor=white:"
+                 "box=1:boxcolor=black@0.72:boxborderw=18:line_spacing=6:x=(w-text_w)/2:y=168:"
+                 "alpha='if(lt(t,0.3),t/0.3,1)'" % (cap, font),
+                 "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
+                 "box=1:boxcolor=black@0.72:boxborderw=14:line_spacing=6:x=44:y=h-330:"
+                 "alpha='if(lt(t,0.3),t/0.3,1)'" % (cred, font, cred_size)]
+        if opening_title:
+            title_file = Path(str(out_path) + ".title.txt")
+            words, lines, line = opening_title.split(), [], ""
+            for word in words:
+                if line and len(line) + 1 + len(word) > 18:
+                    lines.append(line)
+                    line = word
+                else:
+                    line = (line + " " + word).strip()
+            if line:
+                lines.append(line)
+            title_file.write_text("\n".join(lines[:4]), encoding="utf-8")
+            parts.append(
+                "drawtext=textfile='%s':fontfile='%s':fontsize=64:fontcolor=white:"
+                "box=1:boxcolor=black@0.78:boxborderw=26:line_spacing=10:"
+                "x=(w-text_w)/2:y=(h-text_h)/2:"
+                "alpha='if(lt(t,0.35),t/0.35,if(lt(t,1.35),1,if(lt(t,1.7),(1.7-t)/0.35,0)))'"
+                % (title_file, font))
+        vf = ",".join(parts)
+    else:
+        vf = base + (
+            ",drawtext=textfile='%s':fontfile='%s':fontsize=58:fontcolor=white:borderw=4:bordercolor=black:"
+            "shadowx=2:shadowy=2:shadowcolor=black@0.5:x=(w-text_w)/2:y=h-%d-text_h:"
+            "alpha='if(lt(t,0.4),t/0.4,1)',"
+            "drawtext=textfile='%s':fontfile='%s':fontsize=%d:fontcolor=0xD8D8D8:"
+            "box=1:boxcolor=black@0.6:boxborderw=12:line_spacing=6:x=40:y=118:"
+            "alpha='if(lt(t,0.4),t/0.4,1)'"
+        ) % (cap, font, margin, cred, font, cred_size)
     _run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
           "-t", "%.2f" % seconds, "-vf", vf, "-an",
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",

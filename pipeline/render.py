@@ -109,7 +109,7 @@ def silence(path, seconds=0.3, rate=24000):
 
 
 def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
-               opening_title=None, clip=None, clip_seconds=0.0, clip_start=0.0):
+               opening_title=None, clip=None, clip_seconds=0.0, clip_start=0.0, anchor="center"):
     """One shot: a still, a generated clip, or a clip that hands over to a still.
 
     A clip is never stretched to fill its shot. Played slower than about 0.95x a
@@ -130,10 +130,14 @@ def shot_video(image, seconds, out_path, caption, credit, fmt, onscreen_cfg,
                             46, 2)
     clip_credit_size = 25 if max((len(x) for x in clip_lines), default=0) <= 50 else 21
     margin = 430
+    # A landscape photograph cropped to a portrait frame loses its sides; where
+    # the subject sits high in the frame (pyramids against sky) the crop has to
+    # move up with it or the apex is cut off.
+    crop_y = {"top": "(ih-oh)*0.12", "bottom": "(ih-oh)*0.88"}.get(anchor, "(ih-oh)/2")
     base = (
-        "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
+        "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d:(iw-ow)/2:%s,"
         "zoompan=z='min(1+0.0009*on,1.10)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=%dx%d:fps=%d"
-    ) % (w, h, w, h, w, h, fps)
+    ) % (w, h, w, h, crop_y, w, h, fps)
     overlay = []          # caption, and the title card on shot 1
     credit_parts = None   # callable: build the credit drawtexts for a time window
     if onscreen_cfg.get("layout", "classic") == "band":

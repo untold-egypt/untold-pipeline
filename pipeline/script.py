@@ -450,7 +450,10 @@ def generate(cfg, topic, model=None):
         # must be on the page verbatim, or it is ignored and the automatic pick
         # stands, because the gate would reject the line anyway.
         claims = []
-        for want in forced["sentences"]:
+        pairs = forced.get("claims") or [{"statement": forced["spoken"], "quote": w}
+                                         for w in forced.get("sentences") or []]
+        for pair in pairs:
+            want = pair["quote"]
             hit = next((i for i, t in enumerate(sentences, start=1) if t.strip() == want.strip()), None)
             if hit is None:
                 # Not one of the numbered sentences the splitter kept, but it is on
@@ -458,8 +461,8 @@ def generate(cfg, topic, model=None):
                 # the line is still verified rather than trusted.
                 print("[untold] forced hook sentence is not in the numbered list, quoting it directly: %s"
                       % want[:70], flush=True)
-            claims.append({"statement": forced["spoken"], "sentence_id": hit or 0,
-                           "source_url": url, "quote": want})
+            claims.append({"statement": pair.get("statement") or forced["spoken"],
+                           "sentence_id": hit or 0, "source_url": url, "quote": want})
         if claims:
             spoken = forced["spoken"]
             first = {"narration": spoken,

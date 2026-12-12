@@ -118,35 +118,42 @@ def fetch(query, dest, prefer_portrait=True, timeout=90, subject=None):
         tries.append(" ".join(words[:-1]))
     if len(words) > 2:
         tries.append(" ".join(words[:2]))
-    cands = []
-    used = query
-    for q in tries:
-        cands = search(q)
-        if cands:
-            used = q
-            break
-    if not cands:
-        return None
-    # Best match on the words the picture names, then portrait, then search order.
-    named = _named_words(used)
+    wanted = _named_words(query)
     subj = [w.lower() for w in (subject or []) if w]
 
     def on_subject(cand):
         title = (cand.get("title", "") or "").lower()
         return any(w in title for w in subj)
 
-    def hits(cand):
+    def hits(cand, named):
         title = (cand.get("title", "") or "").lower()
         return sum(1 for w in named if w in title)
 
-    # Two of the words the shot asks for, in the file's own title, or one when the
-    # query only names one thing. One shared word is not enough: "mortar" alone
-    # found a cannon in Quebec City, "wadi" alone a whale fossil, "diary" alone a
-    # 19th-century ship's log standing in for the Diary of Merer.
-    kept = [c for c in cands if hits(c) >= min(2, len(named) or 2)]
+    def acceptable(cand, named):
+        if on_subject(cand):
+            return True
+        return hits(cand, named) >= min(2, len(named) or 2)
+
+    # Commons full-text search answers a long phrase with almost nothing, so a
+    # query that names something specific is tried, and if nothing on the page
+    # matches it the shorter forms are tried before giving up. A shorter form is
+    # only used if it still names something: "Diary of Merer" must never fall
+    # back to "Diary of", which is how a 19th-century ship's log got in.
+    kept, used, named = [], query, wanted
+    for q in tries:
+        cands = search(q)
+        if not cands:
+            continue
+        q_named = _named_words(q)
+        if wanted and not q_named:
+            continue
+        good = [c for c in cands if acceptable(c, q_named)]
+        if good:
+            kept, used, named = good, q, q_named
+            break
     if not kept:
         return None
-    kept.sort(key=lambda c: (0 if on_subject(c) else 1, -hits(c)))
+    kept.sort(key=lambda c: (0 if on_subject(c) else 1, -hits(c, named)))
     if prefer_portrait:
         kept.sort(key=lambda c: 0 if (c["height"] or 0) >= (c["width"] or 0) else 1)
     top = kept

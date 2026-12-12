@@ -374,16 +374,29 @@ def upload_final(cfg, final, title, description, tags=None, topic_id=None, synth
     disclosed = False
     if synthetic:
         echo = res.get("status") or {}
+        log("insert echoed status fields: %s" % (", ".join(sorted(echo)) or "none"))
+        wanted_privacy = cfg["upload"].get("visibility", "public")
         if echo.get("containsSyntheticMedia") is not True:
             log("the insert response did not echo the disclosure; setting it on %s directly" % vid)
-            echo = youtube.set_status(vid, echo, creds, containsSyntheticMedia=True)
+            # A status update rewrites the whole status, so privacy and the
+            # made-for-kids answer go back in explicitly. Without them the video
+            # would come back private and the publish would fail quietly.
+            echo = youtube.set_status(
+                vid, echo, creds,
+                privacyStatus=echo.get("privacyStatus") or wanted_privacy,
+                selfDeclaredMadeForKids=echo.get("selfDeclaredMadeForKids", False),
+                containsSyntheticMedia=True)
         if echo.get("containsSyntheticMedia") is not True:
             log("the disclosure will not stick; taking %s back to private" % vid)
             youtube.set_status(vid, echo, creds, privacyStatus="private")
             raise RuntimeError("uploaded %s without the synthetic-media disclosure, so it was set "
                                "back to private and is not public" % vid)
         disclosed = True
-        log("synthetic-media disclosure on %s: containsSyntheticMedia=true" % vid)
+        log("synthetic-media disclosure on %s: containsSyntheticMedia=true, privacyStatus=%s"
+            % (vid, echo.get("privacyStatus") or "unchanged"))
+        if echo.get("privacyStatus") not in (None, wanted_privacy):
+            raise RuntimeError("uploaded %s with the disclosure but privacy is %s, not %s"
+                               % (vid, echo.get("privacyStatus"), wanted_privacy))
     else:
         log("no generated footage in this cut: no synthetic-media disclosure")
     api_public, st = youtube.wait_public(vid, config.env("YOUTUBE_API_KEY", required=False))

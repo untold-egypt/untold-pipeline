@@ -106,7 +106,25 @@ check("echo present, no repair needed", res["synthetic_disclosure"] is True and 
 st = wire(bad, good)
 res = run.upload_final({"upload": {}}, p, "T", "D", synthetic=True)
 check("missing echo is repaired on the video",
-      res["synthetic_disclosure"] is True and st["status_calls"] == [{"containsSyntheticMedia": True}])
+      res["synthetic_disclosure"] is True and len(st["status_calls"]) == 1
+      and st["status_calls"][0].get("containsSyntheticMedia") is True
+      and st["status_calls"][0].get("privacyStatus") == "public"
+      and st["status_calls"][0].get("selfDeclaredMadeForKids") is False)
+
+# An insert response with no status at all: the repair must still publish it.
+st = wire({}, good)
+res = run.upload_final({"upload": {}}, p, "T", "D", synthetic=True)
+check("an empty echo is repaired and stays public",
+      res["synthetic_disclosure"] is True
+      and st["status_calls"][0].get("privacyStatus") == "public")
+
+# A repair that comes back private must not be reported as a good publish.
+st = wire(bad, {"privacyStatus": "private", "containsSyntheticMedia": True})
+try:
+    run.upload_final({"upload": {}}, p, "T", "D", synthetic=True)
+    check("a repair that lands private is refused", False)
+except RuntimeError as exc:
+    check("a repair that lands private is refused", "not public" in str(exc) or "private" in str(exc))
 
 st = wire(bad, bad)
 try:
@@ -115,7 +133,7 @@ try:
 except RuntimeError as exc:
     check("refuses to stay public undisclosed", "back to private" in str(exc))
 check("takes the video private when the disclosure will not stick",
-      st["status_calls"] == [{"containsSyntheticMedia": True}, {"privacyStatus": "private"}])
+      len(st["status_calls"]) == 2 and st["status_calls"][1] == {"privacyStatus": "private"})
 
 st = wire(bad, bad)
 res = run.upload_final({"upload": {}}, p, "T", "D", synthetic=False)
